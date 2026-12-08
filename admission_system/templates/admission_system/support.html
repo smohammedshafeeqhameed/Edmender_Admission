@@ -1,123 +1,164 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}Support Hub - AdmissionPro CRE{% endblock %}
+{% block title %}Help centre &middot; Edmender College Admissions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .faq summary { list-style: none; cursor: pointer; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq .faq-icon { transition: transform .4s var(--spring), background-color .3s, color .3s; }
+    .faq[open] .faq-icon { transform: rotate(135deg); background: var(--iris); color: #fff; }
+    .faq[open] { border-color: rgba(108, 77, 255, .3); box-shadow: var(--shadow-md); }
+    .faq .faq-body { animation: ed-pop .45s var(--ease); }
+</style>
+{% endblock %}
 
 {% block content %}
-<main class="min-h-screen bg-slate-50 dark:bg-background-dark">
-    <!-- Hero Section -->
-    <section class="relative pt-24 pb-32 overflow-hidden bg-slate-900 text-white">
-        <div class="absolute inset-0 bg-primary/20 blur-[120px]"></div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-[10px] font-black uppercase tracking-widest mb-8">
-                Executive Support
-            </div>
-            <h1 class="text-5xl md:text-7xl font-black mb-8 tracking-tighter leading-[1.1]">
-                We're Here for <br><span class="gradient-text">Your Success</span>
+<section class="max-w-[1180px] mx-auto px-6 pt-16 lg:pt-24">
+    <div class="grid lg:grid-cols-[1.1fr_1fr] gap-12 items-center">
+        <div>
+            <span class="reveal ed-eyebrow tone-mint">Help centre</span>
+            <h1 class="reveal mt-5 font-display font-bold text-[clamp(2.6rem,1.5rem+4.4vw,5rem)] leading-[0.95] tracking-[-0.045em]" style="--d:.06s">
+                Stuck? Let&rsquo;s get you <span class="font-serif-i text-mint">unstuck.</span>
             </h1>
-            <p class="text-xl text-slate-300 max-w-2xl mx-auto font-medium leading-relaxed">
-                Connect with our dedicated partner managers, find quick answers in the FAQ, or request premium technical assistance.
+            <p class="reveal mt-6 text-lg md:text-xl ed-sub max-w-xl leading-relaxed" style="--d:.12s">
+                Real people, quick answers. Search the common questions below, or reach us directly &mdash; we reply within one working day, usually much sooner.
             </p>
-        </div>
-    </section>
-
-    <!-- Support Content -->
-    <section class="py-24">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid lg:grid-cols-3 gap-12">
-                <!-- Contact Channels -->
-                <div class="lg:col-span-1 space-y-8">
-                    <h3 class="text-2xl font-black text-slate-900 dark:text-white">Direct Channels</h3>
-                    
-                    <div class="glass-card p-8 rounded-[2.5rem] border border-slate-200/60 dark:border-slate-800/60 flex items-start gap-6">
-                        <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <i data-lucide="mail" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-black text-slate-900 dark:text-white mb-2 uppercase tracking-widest text-[10px]">Email Us</h4>
-                            <p class="text-slate-500 font-bold mb-4">support@admissionpro.com</p>
-                            <a href="mailto:support@admissionpro.com" class="text-primary text-xs font-black uppercase tracking-widest hover:underline">Launch Email</a>
-                        </div>
-                    </div>
-
-                    <div class="glass-card p-8 rounded-[2.5rem] border border-slate-200/60 dark:border-slate-800/60 flex items-start gap-6">
-                        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="phone" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-black text-slate-900 dark:text-white mb-2 uppercase tracking-widest text-[10px]">Call Line</h4>
-                            <p class="text-slate-500 font-bold mb-4">+91 1800-PARTNER</p>
-                            <p class="text-[10px] text-slate-400 font-medium">Mon - Sat · 9 AM to 6 PM</p>
-                        </div>
-                    </div>
-
-                    <div class="p-8 rounded-[2.5rem] bg-slate-900 text-white relative overflow-hidden group">
-                        <div class="relative z-10">
-                            <h4 class="font-black text-xs uppercase tracking-[0.2em] text-slate-400 mb-4">Dedicated Help</h4>
-                            <p class="font-bold text-lg leading-relaxed mb-6">Need a specialized setup or volume pricing?</p>
-                            <button class="bg-primary px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:shadow-2xl transition-all">Request Callback</button>
-                        </div>
-                        <i data-lucide="zap" class="absolute bottom-0 right-0 w-32 h-32 opacity-10 -translate-x-1/2 translate-y-1/2 group-hover:scale-110 transition-transform"></i>
-                    </div>
-                </div>
-
-                <!-- FAQ Section -->
-                <div class="lg:col-span-2 space-y-10">
-                    <h3 class="text-2xl font-black text-slate-900 dark:text-white">Frequent Questions</h3>
-                    <div class="space-y-4">
-                        <details class="group glass-card rounded-3xl border border-slate-200/60 dark:border-slate-800/60 overflow-hidden" open>
-                            <summary class="flex items-center justify-between p-8 cursor-pointer list-none">
-                                <span class="text-lg font-black text-slate-900 dark:text-white group-open:text-primary transition-colors">How do I track my active referrals?</span>
-                                <i data-lucide="plus" class="w-5 h-5 text-slate-400 group-open:rotate-45 transition-transform"></i>
-                            </summary>
-                            <div class="px-8 pb-8 text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                Simply navigate to your Executive Hub Dashboard. All candidate activities are logged in the "Enrollment Stream" in real-time. You can filter by institution, course, or status.
-                            </div>
-                        </details>
-
-                        <details class="group glass-card rounded-3xl border border-slate-200/60 dark:border-slate-800/60 overflow-hidden">
-                            <summary class="flex items-center justify-between p-8 cursor-pointer list-none">
-                                <span class="text-lg font-black text-slate-900 dark:text-white group-open:text-primary transition-colors">When are commission payments processed?</span>
-                                <i data-lucide="plus" class="w-5 h-5 text-slate-400 group-open:rotate-45 transition-transform"></i>
-                            </summary>
-                            <div class="px-8 pb-8 text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                Payouts are typically processed twice a month (10th and 25th) after candidates complete their registration fee payment and initial document verification by the college manager.
-                            </div>
-                        </details>
-
-                        <details class="group glass-card rounded-3xl border border-slate-200/60 dark:border-slate-800/60 overflow-hidden">
-                            <summary class="flex items-center justify-between p-8 cursor-pointer list-none">
-                                <span class="text-lg font-black text-slate-900 dark:text-white group-open:text-primary transition-colors">Can I refer to multiple colleges simultaneously?</span>
-                                <i data-lucide="plus" class="w-5 h-5 text-slate-400 group-open:rotate-45 transition-transform"></i>
-                            </summary>
-                            <div class="px-8 pb-8 text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                Absolutely. Once your profile is approved, you can share tracking links for any allocated institution in your portfolio. All data merges seamlessly into your single dashboard view.
-                            </div>
-                        </details>
-
-                        <details class="group glass-card rounded-3xl border border-slate-200/60 dark:border-slate-800/60 overflow-hidden">
-                            <summary class="flex items-center justify-between p-8 cursor-pointer list-none">
-                                <span class="text-lg font-black text-slate-900 dark:text-white group-open:text-primary transition-colors">My candidate link isn't opening, what should I do?</span>
-                                <i data-lucide="plus" class="w-5 h-5 text-slate-400 group-open:rotate-45 transition-transform"></i>
-                            </summary>
-                            <div class="px-8 pb-8 text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                First, ensure you've copied the full URL from your Referral Engine sidebar. If the issue persists, clear your browser cache or contact your dedicated success manager via the "Contact Hub" button on your dashboard.
-                            </div>
-                        </details>
-                    </div>
-                </div>
+            <div class="reveal mt-8 relative max-w-md" style="--d:.18s">
+                <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 ed-muted"></i>
+                <input type="search" id="faq-search" class="ed-input pl-12" placeholder="Search questions, e.g. &ldquo;commission&rdquo;" aria-label="Search frequently asked questions" style="padding-left:3rem">
             </div>
         </div>
-    </section>
-</main>
+        <div class="reveal relative" style="--d:.1s" aria-hidden="true">
+            <div class="relative aspect-[5/4] rounded-[40px] overflow-hidden" style="background:linear-gradient(150deg,#DDF8EF,#A7F0D8 55%,#7CC8FF)">
+                <svg viewBox="0 0 400 320" class="absolute inset-0 w-full h-full">
+                    <circle cx="300" cy="80" r="60" fill="#fff" opacity=".5"/>
+                    <g transform="translate(70 70)">
+                        <rect width="200" height="96" rx="28" fill="#fff"/><path d="M40 96 l-8 26 l30 -26 z" fill="#fff"/>
+                        <rect x="26" y="28" width="120" height="12" rx="6" fill="#DDF8EF"/><rect x="26" y="52" width="80" height="12" rx="6" fill="#DDF8EF"/>
+                    </g>
+                    <g transform="translate(170 170)" class="ed-float">
+                        <rect width="170" height="80" rx="26" fill="#1B1640"/><path d="M140 80 l10 22 l-28 -22 z" fill="#1B1640"/>
+                        <circle cx="50" cy="40" r="7" fill="#FFC93C"/><circle cx="85" cy="40" r="7" fill="#FF5FA2"/><circle cx="120" cy="40" r="7" fill="#14C79A"/>
+                    </g>
+                </svg>
+            </div>
+            <div class="absolute -left-4 bottom-6 ed-card px-4 py-3 flex items-center gap-3 ed-float" style="animation-delay:-2s">
+                <span class="ed-pill tone-mint ed-pill-live">Team online</span>
+                <span class="text-sm font-bold">Mon &ndash; Sat, 9am&ndash;7pm</span>
+            </div>
+        </div>
+    </div>
+</section>
 
+<!-- Channels -->
+<section class="max-w-[1180px] mx-auto px-6 pt-16">
+    <div class="grid md:grid-cols-3 gap-5">
+        <a href="mailto:admissions@edmender.com" class="reveal ed-card ed-card-hover tone-iris p-7 group">
+            <span class="ed-icon-tile"><i data-lucide="mail" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Write to us</h3>
+            <p class="mt-1 ed-sub text-sm">admissions@edmender.com</p>
+            <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-primary">Open email <i data-lucide="arrow-up-right" class="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"></i></span>
+        </a>
+        <a href="tel:+919990001111" class="reveal ed-card ed-card-hover tone-coral p-7 group" style="--d:.08s">
+            <span class="ed-icon-tile"><i data-lucide="phone-call" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Give us a ring</h3>
+            <p class="mt-1 ed-sub text-sm">+91 999 000 1111 &middot; Mon&ndash;Sat</p>
+            <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-coral">Call now <i data-lucide="arrow-up-right" class="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"></i></span>
+        </a>
+        <a href="https://wa.me/919990001111" target="_blank" rel="noopener" class="reveal ed-card ed-card-hover tone-mint p-7 group" style="--d:.16s">
+            <span class="ed-icon-tile"><i data-lucide="message-circle-heart" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Chat on WhatsApp</h3>
+            <p class="mt-1 ed-sub text-sm">Quickest for partners on the move</p>
+            <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-mint">Start a chat <i data-lucide="arrow-up-right" class="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"></i></span>
+        </a>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="max-w-[900px] mx-auto px-6 pt-24">
+    <div class="reveal text-center">
+        <span class="ed-eyebrow tone-sky">Good questions</span>
+        <h2 class="mt-4 font-display font-bold text-[clamp(2rem,1.3rem+2.4vw,3.2rem)] leading-[1] tracking-[-0.04em]">Asked often, answered kindly.</h2>
+    </div>
+
+    <div class="mt-10 space-y-3" id="faq-list">
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">How do I share my campus links?</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">Open your Partner Studio. Every campus assigned to you has a card with your personal link and a copy button. Paste it into WhatsApp, email or anywhere else &mdash; applications that come through it are credited to you automatically.</div>
+        </details>
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">I signed up but can&rsquo;t sign in yet. Why?</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">New partner accounts are reviewed by an administrator before they&rsquo;re switched on. Once you&rsquo;re approved and campuses are assigned, you can sign in and your links will be waiting.</div>
+        </details>
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">When can I apply for a commission?</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">As soon as the campus marks your referred student&rsquo;s admission as eligible, an &ldquo;Apply&rdquo; button appears next to that student in your referral stream. From there it goes to Finance for review, then to an executive for approval, and finally it&rsquo;s settled &mdash; you&rsquo;ll see each stage as it happens.</div>
+        </details>
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">My commission was rejected. What now?</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">You can re-apply from the same row in your referral stream using the retry button. If you&rsquo;re not sure why it was rejected, write to us and we&rsquo;ll check with the finance team.</div>
+        </details>
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">Can I represent more than one campus?</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">Yes. An administrator can assign you several campuses. Each one gets its own link, and every referral still lands in your single studio view.</div>
+        </details>
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">A student says my link won&rsquo;t open.</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">Copy the link again using the copy button rather than selecting it by hand &mdash; it&rsquo;s easy to miss the last few characters. If it still won&rsquo;t open, send us the link and the campus name and we&rsquo;ll look right away.</div>
+        </details>
+        <details class="faq ed-card p-0 transition-all reveal" data-faq>
+            <summary class="flex items-center justify-between gap-4 p-5 md:p-6">
+                <span class="font-display font-bold text-lg">How long does fee verification take?</span>
+                <span class="faq-icon w-9 h-9 rounded-xl grid place-items-center bg-[#F4F2FA] shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></span>
+            </summary>
+            <div class="faq-body px-5 md:px-6 pb-6 ed-sub leading-relaxed">Each payment is checked by a person on the finance team against the transaction reference and screenshot the student submitted. Once verified, the student gets a receipt by email and the status updates everywhere at once.</div>
+        </details>
+        <div id="faq-empty" class="hidden ed-card tone-sun ed-empty">
+            <div class="ed-empty-art"><i data-lucide="search-x" class="w-8 h-8"></i></div>
+            <p class="font-display font-bold text-lg">Nothing matches that yet.</p>
+            <p class="ed-sub text-sm">Try another word &mdash; or just write to us, we&rsquo;re happy to help.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    // Style adjustments for summary to hide the default arrow in Safari/Chrome
-    const summaries = document.querySelectorAll('summary');
-    summaries.forEach(s => {
-        s.style.display = 'flex';
-        s.style.listStyle = 'none';
-        s.style.webkitAppearance = 'none';
-    });
+    (function () {
+        var input = document.getElementById('faq-search');
+        var items = Array.prototype.slice.call(document.querySelectorAll('[data-faq]'));
+        var empty = document.getElementById('faq-empty');
+        if (!input) return;
+        input.addEventListener('input', function () {
+            var q = input.value.trim().toLowerCase(), shown = 0;
+            items.forEach(function (d) {
+                var match = !q || d.textContent.toLowerCase().indexOf(q) !== -1;
+                d.style.display = match ? '' : 'none';
+                if (match) shown++;
+                if (q && match) d.open = true;
+            });
+            empty.classList.toggle('hidden', shown !== 0);
+        });
+    })();
 </script>
 {% endblock %}

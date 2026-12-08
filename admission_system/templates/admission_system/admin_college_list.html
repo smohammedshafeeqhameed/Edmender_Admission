@@ -1,128 +1,85 @@
 {% extends 'admission_system/base.html' %}
 
-{% block title %}Institutions Management - Admin Dashboard{% endblock %}
+{% block title %}Institutions &middot; Edmender Admin HQ{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50/50 dark:bg-slate-900/50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-7xl mx-auto space-y-10">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-                <nav class="flex text-sm font-bold uppercase tracking-widest text-slate-400 mb-4">
-                    <a href="{% url 'admin_dashboard' %}" class="hover:text-primary transition-colors">Admin
-                        Dashboard</a>
-                    <span class="mx-2">/</span>
-                    <span class="text-slate-900 dark:text-white">Institutions</span>
-                </nav>
-                <h1 class="text-4xl font-black text-slate-900 dark:text-white leading-none">Registered Institutions</h1>
-                <p class="text-slate-500 font-medium mt-2">Manage all integrated colleges and their academic catalogs.
-                </p>
+<div class="ed-stack">
+    <section class="ed-head reveal">
+        <svg class="ed-head-art" viewBox="0 0 340 340" aria-hidden="true">
+            <rect x="120" y="70" width="170" height="150" rx="24" fill="#DDF8EF"/>
+            <path d="M120 110 L205 50 L290 110 Z" fill="#14C79A"/>
+            <rect x="145" y="130" width="22" height="70" rx="8" fill="#fff"/><rect x="194" y="130" width="22" height="70" rx="8" fill="#fff"/><rect x="243" y="130" width="22" height="70" rx="8" fill="#fff"/>
+            <circle cx="300" cy="250" r="16" fill="#FFC93C" class="ed-float"/>
+        </svg>
+        <div class="ed-head-body">
+            <nav class="ed-crumbs" aria-label="Breadcrumb">
+                <a href="{% url 'admin_dashboard' %}">Mission control</a><span class="sep">/</span><span class="here">Institutions</span>
+            </nav>
+            <h1 class="ed-title mt-3">Our partner <span class="font-serif-i text-mint">campuses.</span></h1>
+            <p class="ed-sub mt-2 max-w-xl">Every campus on Edmender, with its programmes and admissions at a glance. Open one to see its full catalogue.</p>
+        </div>
+    </section>
+
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-mint"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">Campus directory</h2>
+                    <p class="ed-section-sub">{{ colleges.count }} campus{{ colleges.count|pluralize:"es" }} connected</p>
+                </div>
+            </div>
+            <div class="relative w-full sm:w-72">
+                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ed-muted pointer-events-none"></i>
+                <input type="search" id="collegeSearch" data-table-filter="#collegeTable" class="ed-input ed-input-sm" style="padding-left:2.5rem" placeholder="Search campuses" aria-label="Search campuses">
             </div>
         </div>
 
-        <!-- College Table -->
-        <div
-            class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-            <div
-                class="p-8 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/10 flex flex-col md:flex-row items-center justify-between gap-6">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
-                        <i data-lucide="school" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-xl font-black">Institutional Directory</h2>
-                        <p class="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1">{{ colleges.count }}
-                            Institutions Integrated</p>
-                    </div>
-                </div>
-
-                <div class="relative group w-full md:w-72">
-                    <i data-lucide="search"
-                        class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors"></i>
-                    <input type="text" id="collegeSearch" placeholder="Search institutions..."
-                        class="h-11 pl-11 pr-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all w-full">
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left" id="collegeTable">
-                    <thead
-                        class="bg-slate-50 dark:bg-slate-900/10 text-slate-400 text-[10px] font-black uppercase tracking-widest">
-                        <tr>
-                            <th class="px-8 py-5">Institution</th>
-                            <th class="px-8 py-5">Academic Programs</th>
-                            <th class="px-8 py-5">Active Enrollments</th>
-                            <th class="px-8 py-5">Last Activity</th>
-                            <th class="px-8 py-5 text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                        {% for college in colleges %}
-                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/5 transition-colors group">
-                            <td class="px-8 py-6">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                        class="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-950 p-2 border border-slate-100 dark:border-slate-800 flex items-center justify-center shrink-0">
-                                        {% if college.logo_url %}
-                                        <img src="{{ college.logo_url }}" alt="{{ college.name }}"
-                                            class="w-full h-full object-contain">
-                                        {% else %}
-                                        <i data-lucide="school" class="w-5 h-5 text-slate-300"></i>
-                                        {% endif %}
-                                    </div>
-                                    <div>
-                                        <div
-                                            class="text-base font-black text-slate-900 dark:text-white leading-none mb-1">
-                                            {{ college.name }}</div>
-                                        <div class="text-xs text-slate-400 font-medium">Global Network Partner</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-lg font-black text-slate-900 dark:text-white">{{ college.course_count }}</span>
-                                    <span
-                                        class="text-[10px] font-black uppercase tracking-wider text-slate-400">Courses</span>
-                                </div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
-                                    <span class="text-lg font-black text-slate-900 dark:text-white">{{college.student_count }}</span>
-                                    <span
-                                        class="text-[10px] font-black uppercase tracking-wider text-slate-400">Admissions</span>
-                                </div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <div class="text-sm font-bold text-slate-500">{{ college.created_at|date:"M d, Y" }}
-                                </div>
-                                <div class="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-0.5">
-                                    Integration Date</div>
-                            </td>
-                            <td class="px-8 py-6 text-right">
-                                <a href="{% url 'admin_college_detail' pk=college.id %}"
-                                    class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all">
-                                    <i data-lucide="external-link" class="w-4 h-4"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[760px]" id="collegeTable">
+                <thead>
+                    <tr>
+                        <th>Campus</th>
+                        <th>Programmes</th>
+                        <th>Admissions</th>
+                        <th>Joined Edmender</th>
+                        <th class="text-right">Open</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for college in colleges %}
+                    <tr class="group">
+                        <td>
+                            <a href="{% url 'admin_college_detail' pk=college.id %}" class="flex items-center gap-3">
+                                <span class="ed-logo-tile" style="border-top:3px solid {{ college.theme_color|default:'#6C4DFF' }}">
+                                    {% if college.logo_url %}<img src="{{ college.logo_url }}" alt="{{ college.name }} logo">{% else %}<i data-lucide="school" class="w-5 h-5 ed-muted"></i>{% endif %}
+                                </span>
+                                <span class="ed-strong group-hover:text-primary transition-colors">{{ college.name }}</span>
+                            </a>
+                        </td>
+                        <td><span class="font-display font-bold text-lg" style="color:var(--ink)">{{ college.course_count }}</span> <span class="text-xs ed-muted">programmes</span></td>
+                        <td><span class="inline-flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-mint"></span><span class="font-display font-bold text-lg" style="color:var(--ink)">{{ college.student_count }}</span> <span class="text-xs ed-muted">admissions</span></span></td>
+                        <td class="whitespace-nowrap">{{ college.created_at|date:"d M Y" }}</td>
+                        <td class="text-right">
+                            <a href="{% url 'admin_college_detail' pk=college.id %}" class="ed-btn ed-btn-soft tone-iris ed-btn-icon ed-btn-sm" aria-label="Open {{ college.name }}">
+                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr data-filter-skip>
+                        <td colspan="5">
+                            <div class="ed-empty tone-mint">
+                                <div class="ed-empty-art"><i data-lucide="landmark" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No campuses yet</p>
+                                <p class="text-sm ed-sub">Campuses are added through the Django admin.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
-        <script>
-            document.getElementById('collegeSearch').addEventListener('keyup', function () {
-                const query = this.value.toLowerCase();
-                const rows = document.querySelectorAll('#collegeTable tbody tr');
-
-                rows.forEach(row => {
-                    const text = row.innerText.toLowerCase();
-                    row.style.display = text.includes(query) ? '' : 'none';
-                });
-            });
-        </script>
-    </div>
+    </section>
 </div>
 {% endblock %}

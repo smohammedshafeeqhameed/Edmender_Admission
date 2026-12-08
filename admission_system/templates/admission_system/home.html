@@ -1,237 +1,355 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}AdmissionPro CRE - The Future of Education Recruitment{% endblock %}
+{% block title %}Edmender College Admissions &middot; The right campus, gently found{% endblock %}
 
 {% block extra_css %}
 <style>
-    @keyframes float {
-
-        0%,
-        100% {
-            transform: translateY(0px) rotate(0deg);
-        }
-
-        50% {
-            transform: translateY(-20px) rotate(2deg);
-        }
-    }
-
-    .animate-float {
-        animation: float 6s ease-in-out infinite;
-    }
-
-    .hero-gradient {
-        background: radial-gradient(circle at top right, rgba(128, 0, 0, 0.08), transparent 40%),
-            radial-gradient(circle at bottom left, rgba(255, 204, 0, 0.05), transparent 40%);
-    }
+    .hx-photo { position: absolute; overflow: hidden; background: linear-gradient(135deg, #C9BCFF, #FFB8D3); box-shadow: var(--shadow-lg); }
+    .hx-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+    .hx-stage:hover .hx-photo img { transform: scale(1.06); }
+    .hx-sticker { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-lg); border: 1px solid var(--line); }
+    .hx-orbit { position: absolute; inset: 6%; border-radius: 50%; border: 1.5px dashed rgba(108, 77, 255, .25); }
+    .hx-orbit-dot { position: absolute; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; box-shadow: var(--shadow-md); }
+    .ribbon { transform: rotate(-2.2deg); }
+    .ribbon-item { display: inline-flex; align-items: center; gap: 18px; padding: 0 18px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(1.3rem, 1rem + 1.4vw, 2.1rem); letter-spacing: -0.03em; white-space: nowrap; }
+    .journey-line path { stroke-dasharray: 8 10; animation: journey-flow 1.4s linear infinite; }
+    @keyframes journey-flow { to { stroke-dashoffset: -36; } }
+    .breathe { animation: breathe 9s ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { transform: scale(.78); opacity: .75; } 45%, 55% { transform: scale(1); opacity: 1; } }
+    .breathe-label::after { content: "Breathe in"; animation: breathe-label 9s steps(1) infinite; }
+    @keyframes breathe-label { 0% { content: "Breathe in"; } 45% { content: "Hold"; } 55% { content: "Breathe out"; } }
+    .bento { display: grid; gap: 18px; grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    @media (min-width: 768px) { .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .cursor-glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 201, 60, .35), transparent 65%); transform: translate(-50%, -50%); transition: opacity .4s; opacity: 0; z-index: 0; }
 </style>
 {% endblock %}
 
 {% block content %}
-<main class="hero-gradient min-h-screen">
-    <!-- Hero Section -->
-    <section class="relative pt-12 pb-20 lg:pt-32 lg:pb-40 overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div class="grid lg:grid-cols-2 gap-16 items-center">
-                <div class="flex flex-col gap-8">
-                    <div class="flex flex-col gap-6">
-                        <div
-                            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest w-fit border border-primary/20">
-                            <span class="relative flex h-2 w-2">
-                                <span
-                                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                            </span>
-                            Professional Executive Network
-                        </div>
-                        <h1
-                            class="text-4xl sm:text-5xl md:text-7xl font-black leading-[1.05] tracking-tight text-slate-900 dark:text-white">
-                            The Hub for Modern <span class="gradient-text tracking-tighter">Admission</span> Talent
-                        </h1>
-                        <p
-                            class="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed font-medium">
-                            The most advanced platform for Certified Relationship Executives to manage institutional
-                            pipelines, maximize conversions, and scale their influence.
-                        </p>
-                    </div>
 
-                    <div class="flex flex-col sm:flex-row gap-4">
-                        {% if not user.is_authenticated %}
-                        <a href="{% url 'register_cre' %}"
-                            class="group h-14 px-10 rounded-2xl bg-primary text-white font-bold text-lg flex items-center justify-center gap-3 hover:shadow-2xl hover:shadow-primary/40 transition-all hover:-translate-y-1">
-                            Join the Network
-                            <i data-lucide="arrow-right"
-                                class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
-                        </a>
-                        <a href="{% url 'how_it_works' %}"
-                            class="h-14 px-8 rounded-2xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-lg flex items-center justify-center border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">
-                            Learn More
-                        </a>
-                        {% else %}
-                        <a href="{% url 'cre_dashboard' %}"
-                            class="group h-14 px-10 rounded-2xl bg-primary text-white font-bold text-lg flex items-center justify-center gap-3 hover:shadow-2xl hover:shadow-primary/40 transition-all hover:-translate-y-1">
-                            Manage Dashboard
-                            <i data-lucide="layout-dashboard"
-                                class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
-                        </a>
-                        {% endif %}
-                    </div>
+{% if error %}
+<div class="max-w-[1180px] mx-auto px-6 mt-8">
+    <div class="ed-card tone-coral p-5 flex items-start gap-4">
+        <span class="ed-icon-tile"><i data-lucide="user-x" class="w-5 h-5"></i></span>
+        <div>
+            <p class="font-display font-bold text-lg">This account isn&rsquo;t set up as an admission partner.</p>
+            <p class="ed-sub text-sm mt-1">If you think that&rsquo;s a mistake, write to us from the Help page and we&rsquo;ll sort it out together.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
 
-                    <div class="flex items-center gap-4 pt-4">
-                        <div class="flex -space-x-3">
-                            <img class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-900 object-cover"
-                                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
-                                alt="CRE">
-                            <img class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-900 object-cover"
-                                src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=100&q=80"
-                                alt="CRE">
-                            <img class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-900 object-cover"
-                                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80"
-                                alt="CRE">
-                            <div
-                                class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-black">
-                                +4k</div>
-                        </div>
-                        <p class="text-sm text-slate-500 font-semibold italic">Join 4,000+ top-tier executives scaling
-                            today.</p>
-                    </div>
+<!-- ============================== HERO ============================== -->
+<section class="relative overflow-hidden" id="hero">
+    <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+    <div class="relative z-[1] max-w-[1180px] mx-auto px-6 pt-16 lg:pt-24 pb-20 lg:pb-28 grid lg:grid-cols-[1.05fr_1fr] gap-14 items-center">
+        <div>
+            <div class="reveal inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full bg-white border border-[color:var(--line)] shadow-sm">
+                <span class="ed-pill tone-mint ed-pill-live">Admissions open</span>
+                <span class="text-sm font-semibold ed-sub">for the {% now "Y" %} intake</span>
+            </div>
+
+            <h1 class="reveal mt-7 font-display font-bold text-[clamp(2.7rem,1.6rem+4.6vw,5.4rem)] leading-[0.95] tracking-[-0.045em]" style="--d:.08s">
+                Every student<br>deserves the
+                <span class="ed-scribble">
+                    <span class="ed-gradient-text">right campus.</span>
+                    <svg viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M4 20 C 60 6, 120 28, 180 14 S 270 8, 296 18" fill="none" stroke="#FFC93C" stroke-width="7" stroke-linecap="round"/></svg>
+                </span>
+            </h1>
+
+            <p class="reveal mt-7 text-lg md:text-xl ed-sub max-w-xl leading-relaxed" style="--d:.16s">
+                <strong class="text-[color:var(--ink)]">Edmender College Admissions</strong> brings students, trusted admission partners
+                and campuses onto one calm, transparent path &mdash; from the first shared link to the day a seat is confirmed.
+            </p>
+
+            <div class="reveal mt-9 flex flex-col sm:flex-row gap-3" style="--d:.24s">
+                {% if not user.is_authenticated %}
+                <a href="{% url 'register_cre' %}" class="ed-btn ed-btn-primary ed-btn-lg group">
+                    Become an admission partner
+                    <i data-lucide="arrow-right" class="w-5 h-5 transition-transform group-hover:translate-x-1"></i>
+                </a>
+                <a href="{% url 'how_it_works' %}" class="ed-btn ed-btn-ghost ed-btn-lg">
+                    <i data-lucide="play-circle" class="w-5 h-5 text-coral"></i> See the journey
+                </a>
+                {% else %}
+                <a href="{% url 'cre_dashboard' %}" class="ed-btn ed-btn-primary ed-btn-lg group">
+                    Jump into your portal
+                    <i data-lucide="layout-grid" class="w-5 h-5 transition-transform group-hover:rotate-12"></i>
+                </a>
+                <a href="{% url 'support' %}" class="ed-btn ed-btn-ghost ed-btn-lg">
+                    <i data-lucide="life-buoy" class="w-5 h-5 text-mint"></i> Get help
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="reveal mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold ed-sub" style="--d:.32s">
+                <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-mint"></i> Verified fee receipts</span>
+                <span class="inline-flex items-center gap-2"><i data-lucide="radar" class="w-4 h-4 text-primary"></i> Live application status</span>
+                <span class="inline-flex items-center gap-2"><i data-lucide="hand-heart" class="w-4 h-4 text-coral"></i> Fair, visible commissions</span>
+            </div>
+        </div>
+
+        <!-- Collage stage -->
+        <div class="hx-stage relative mx-auto w-full max-w-[540px] aspect-square reveal" style="--d:.2s" aria-hidden="true">
+            <div class="hx-orbit ed-spin-slow">
+                <span class="hx-orbit-dot" style="top:-22px;left:50%;margin-left:-22px;background:#FF6A4D"><i data-lucide="graduation-cap" class="w-5 h-5"></i></span>
+                <span class="hx-orbit-dot" style="bottom:12%;left:-18px;background:#14C79A"><i data-lucide="book-open" class="w-5 h-5"></i></span>
+                <span class="hx-orbit-dot" style="bottom:4%;right:8%;background:#2FB2FF"><i data-lucide="heart-handshake" class="w-5 h-5"></i></span>
+            </div>
+
+            <div class="hx-photo ed-blob" style="inset:12% 14% 16% 10%;">
+                <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80" alt="" loading="eager" onerror="this.remove()">
+            </div>
+            <div class="hx-photo rounded-[28px] ed-float" style="width:38%;height:34%;right:0;top:4%;--r:4deg;border:6px solid #fff;background:linear-gradient(135deg,#FFE29A,#FF9F7A)">
+                <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=600&q=80" alt="" loading="lazy" onerror="this.remove()">
+            </div>
+            <div class="hx-photo rounded-full ed-float" style="width:30%;height:30%;left:0;bottom:2%;animation-delay:-3s;border:6px solid #fff;background:linear-gradient(135deg,#A7F0D8,#7CC8FF)">
+                <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=500&q=80" alt="" loading="lazy" onerror="this.remove()">
+            </div>
+
+            <div class="hx-sticker ed-float" style="left:-6%;top:14%;--r:-3deg;animation-delay:-1.5s">
+                <span class="ed-icon-tile tone-mint" style="width:38px;height:38px;border-radius:12px"><i data-lucide="check" class="w-5 h-5"></i></span>
+                <span class="leading-tight"><span class="block text-[11px] font-bold ed-muted uppercase tracking-wider">Application in</span><span class="block text-sm font-bold">Aisha &middot; B.Com</span></span>
+            </div>
+            <div class="hx-sticker ed-float" style="right:-4%;bottom:26%;--r:3deg;animation-delay:-4s">
+                <span class="ed-icon-tile tone-sun" style="width:38px;height:38px;border-radius:12px"><i data-lucide="armchair" class="w-5 h-5"></i></span>
+                <span class="leading-tight"><span class="block text-[11px] font-bold ed-muted uppercase tracking-wider">Seat confirmed</span><span class="block text-sm font-bold">B.Tech &middot; CSE</span></span>
+            </div>
+
+            <!-- doodles -->
+            <svg class="absolute -top-4 left-[38%] w-12 h-12 ed-wiggle" viewBox="0 0 50 50"><path d="M25 3 L29 21 L47 25 L29 29 L25 47 L21 29 L3 25 L21 21 Z" fill="#FFC93C"/></svg>
+            <svg class="absolute bottom-[-10px] right-[34%] w-20 h-10" viewBox="0 0 80 40"><path d="M2 30 Q 12 4, 22 30 T 42 30 T 62 30 T 78 22" fill="none" stroke="#FF5FA2" stroke-width="4" stroke-linecap="round"/></svg>
+        </div>
+    </div>
+</section>
+
+<!-- ============================== RIBBON ============================== -->
+<section class="relative py-6" aria-label="Programmes our partner campuses offer">
+    <div class="ribbon ed-marquee overflow-hidden py-4 text-white" style="background:linear-gradient(90deg,#6C4DFF,#FF5FA2,#FF8A3D)">
+        <div class="ed-marquee-track">
+            {% for _ in "12" %}
+            <span class="ribbon-item">Engineering <svg width="22" height="22" viewBox="0 0 50 50"><path d="M25 3 L29 21 L47 25 L29 29 L25 47 L21 29 L3 25 L21 21 Z" fill="#FFE27A"/></svg></span>
+            <span class="ribbon-item">Commerce <svg width="22" height="22" viewBox="0 0 50 50"><circle cx="25" cy="25" r="16" fill="#fff"/></svg></span>
+            <span class="ribbon-item">Nursing &amp; Allied Health <svg width="22" height="22" viewBox="0 0 50 50"><path d="M25 3 L29 21 L47 25 L29 29 L25 47 L21 29 L3 25 L21 21 Z" fill="#FFE27A"/></svg></span>
+            <span class="ribbon-item">Management <svg width="22" height="22" viewBox="0 0 50 50"><rect x="9" y="9" width="32" height="32" rx="8" fill="#fff"/></svg></span>
+            <span class="ribbon-item">Computer Applications <svg width="22" height="22" viewBox="0 0 50 50"><path d="M25 3 L29 21 L47 25 L29 29 L25 47 L21 29 L3 25 L21 21 Z" fill="#FFE27A"/></svg></span>
+            <span class="ribbon-item">Hotel Management <svg width="22" height="22" viewBox="0 0 50 50"><circle cx="25" cy="25" r="16" fill="#fff"/></svg></span>
+            <span class="ribbon-item">Pharmacy <svg width="22" height="22" viewBox="0 0 50 50"><rect x="9" y="9" width="32" height="32" rx="8" fill="#fff"/></svg></span>
+            <span class="ribbon-item">Arts &amp; Science <svg width="22" height="22" viewBox="0 0 50 50"><path d="M25 3 L29 21 L47 25 L29 29 L25 47 L21 29 L3 25 L21 21 Z" fill="#FFE27A"/></svg></span>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================== PROMISE NUMBERS ============================== -->
+<section class="max-w-[1180px] mx-auto px-6 pt-16">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="reveal ed-card tone-iris p-6 text-center" style="--d:0s">
+            <div class="font-display font-bold text-5xl tracking-tight text-primary" data-count="4">4</div>
+            <p class="mt-2 text-sm font-semibold ed-sub">calm steps from link to seat</p>
+        </div>
+        <div class="reveal ed-card tone-coral p-6 text-center" style="--d:.08s">
+            <div class="font-display font-bold text-5xl tracking-tight text-coral" data-count="1">1</div>
+            <p class="mt-2 text-sm font-semibold ed-sub">personal link per campus</p>
+        </div>
+        <div class="reveal ed-card p-6 text-center" style="--d:.16s">
+            <div class="font-display font-bold text-5xl tracking-tight" style="color:#E0A100" data-count="100" data-suffix="%">100%</div>
+            <p class="mt-2 text-sm font-semibold ed-sub">digital, paper-free applications</p>
+        </div>
+        <div class="reveal ed-card p-6 text-center" style="--d:.24s">
+            <div class="font-display font-bold text-5xl tracking-tight text-mint" data-count="0">0</div>
+            <p class="mt-2 text-sm font-semibold ed-sub">lost forms or chased receipts</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============================== WHO IT'S FOR ============================== -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="max-w-2xl reveal">
+        <span class="ed-eyebrow tone-coral">Built for three kinds of people</span>
+        <h2 class="mt-4 font-display font-bold text-[clamp(2rem,1.3rem+2.8vw,3.6rem)] leading-[1] tracking-[-0.04em]">
+            One shared path, <span class="font-serif-i text-coral">three happy</span> ends.
+        </h2>
+    </div>
+
+    <div class="mt-12 grid md:grid-cols-3 gap-5">
+        <article class="reveal ed-card ed-card-hover tone-iris p-7 relative overflow-hidden" data-tilt>
+            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full" style="background:var(--iris-soft)"></div>
+            <span class="ed-icon-tile relative"><i data-lucide="backpack" class="w-5 h-5"></i></span>
+            <h3 class="relative mt-6 font-display font-bold text-2xl">Students</h3>
+            <p class="relative mt-3 ed-sub leading-relaxed">A friendly, guided form for the campus they chose. Upload documents once, pay the fee, and get an instant receipt &mdash; no queues, no guesswork.</p>
+            <p class="relative mt-6 text-sm font-bold text-primary inline-flex items-center gap-1.5">Apply via your partner&rsquo;s link <i data-lucide="arrow-up-right" class="w-4 h-4"></i></p>
+        </article>
+        <article class="reveal ed-card ed-card-hover tone-coral p-7 relative overflow-hidden" style="--d:.1s" data-tilt>
+            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full" style="background:var(--coral-soft)"></div>
+            <span class="ed-icon-tile relative"><i data-lucide="megaphone" class="w-5 h-5"></i></span>
+            <h3 class="relative mt-6 font-display font-bold text-2xl">Admission partners</h3>
+            <p class="relative mt-3 ed-sub leading-relaxed">Share one smart link per campus, watch every referral move in real time, and claim your commission with a clear, auditable trail.</p>
+            <a href="{% url 'register_cre' %}" class="relative mt-6 text-sm font-bold text-coral inline-flex items-center gap-1.5 hover:gap-2.5 transition-all">Join the partner programme <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+        </article>
+        <article class="reveal ed-card ed-card-hover tone-mint p-7 relative overflow-hidden" style="--d:.2s" data-tilt>
+            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full" style="background:var(--mint-soft)"></div>
+            <span class="ed-icon-tile relative"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+            <h3 class="relative mt-6 font-display font-bold text-2xl">Campuses</h3>
+            <p class="relative mt-3 ed-sub leading-relaxed">Campus and finance teams see verified fees, seat counts and admitted students on their own desk &mdash; with exports ready whenever they are.</p>
+            <a href="{% url 'benefits' %}" class="relative mt-6 text-sm font-bold text-mint inline-flex items-center gap-1.5 hover:gap-2.5 transition-all">What campuses get <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+        </article>
+    </div>
+</section>
+
+<!-- ============================== JOURNEY PREVIEW ============================== -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="relative overflow-hidden rounded-[36px] p-8 md:p-14 text-white" style="background: radial-gradient(120% 140% at 0% 0%, #7C5CFF 0%, #4B2FE0 40%, #1B1640 100%);">
+        <svg class="absolute -right-20 -bottom-24 w-[420px] h-[420px] ed-spin-slow opacity-30" viewBox="0 0 200 200" aria-hidden="true">
+            <g fill="none" stroke="#FFC93C"><circle cx="100" cy="100" r="90" stroke-dasharray="3 9"/><circle cx="100" cy="100" r="62" stroke="#FF5FA2" stroke-dasharray="2 7"/><circle cx="100" cy="100" r="34" stroke="#5EEAD4" stroke-dasharray="1 5"/></g>
+        </svg>
+        <div class="relative max-w-2xl reveal">
+            <span class="ed-eyebrow" style="color:rgba(255,255,255,.7);--tone:#FFC93C">The journey</span>
+            <h2 class="mt-4 font-display font-bold text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] leading-[1] tracking-[-0.04em]">From a shared link to a <span class="font-serif-i text-[#FFC93C]">confirmed seat.</span></h2>
+        </div>
+
+        <div class="relative mt-14 grid md:grid-cols-4 gap-6">
+            <svg class="journey-line hidden md:block absolute left-[10%] right-[10%] top-7 h-4 w-[80%]" viewBox="0 0 800 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 H800" stroke="rgba(255,255,255,.45)" stroke-width="2" fill="none"/></svg>
+            {% for step in "1234" %}
+            <div class="reveal relative text-center md:text-left" style="--d:{{ forloop.counter0 }}00ms">
+                <div class="mx-auto md:mx-0 w-14 h-14 rounded-2xl grid place-items-center font-display font-bold text-xl relative z-[1]
+                    {% if forloop.counter == 1 %}bg-[#FFC93C] text-[#1B1640]{% elif forloop.counter == 2 %}bg-[#FF5FA2]{% elif forloop.counter == 3 %}bg-[#2FB2FF]{% else %}bg-[#14C79A]{% endif %}" style="box-shadow:0 10px 30px -8px rgba(0,0,0,.4)">
+                    {% if forloop.counter == 1 %}<i data-lucide="link" class="w-6 h-6"></i>{% elif forloop.counter == 2 %}<i data-lucide="file-pen-line" class="w-6 h-6"></i>{% elif forloop.counter == 3 %}<i data-lucide="badge-check" class="w-6 h-6"></i>{% else %}<i data-lucide="party-popper" class="w-6 h-6"></i>{% endif %}
                 </div>
+                <p class="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-white/50">Step 0{{ forloop.counter }}</p>
+                <h3 class="mt-1 font-display font-bold text-xl">
+                    {% if forloop.counter == 1 %}Share your link{% elif forloop.counter == 2 %}Student applies{% elif forloop.counter == 3 %}Fee gets verified{% else %}Seat &amp; reward{% endif %}
+                </h3>
+                <p class="mt-2 text-sm text-white/70 leading-relaxed">
+                    {% if forloop.counter == 1 %}Each partner gets a personal link for every campus they represent.{% elif forloop.counter == 2 %}A guided form collects details, documents and the registration fee.{% elif forloop.counter == 3 %}Finance confirms the payment and the campus sees it instantly.{% else %}The campus admits the student and the partner&rsquo;s commission moves forward.{% endif %}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
 
-                <div class="relative group hidden lg:block">
-                    <div
-                        class="absolute -inset-10 bg-primary/10 rounded-full blur-[100px] group-hover:bg-primary/20 transition-all duration-700">
-                    </div>
-                    <div class="relative animate-float">
-                        <div
-                            class="glass-card p-4 rounded-[40px] shadow-3xl transform rotate-3 hover:rotate-0 transition-transform duration-700 overflow-hidden">
-                            <div
-                                class="rounded-[30px] overflow-hidden aspect-[4/3] shadow-inner border border-white/20">
-                                <img class="w-full h-full object-cover scale-110 group-hover:scale-100 transition-transform duration-1000"
-                                    src="https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-1.2.1&auto=format&fit=crop&w=1200&q=80"
-                                    alt="Platform">
-                            </div>
-                        </div>
-                        <!-- Floating Badges -->
-                        <div class="absolute -top-6 -right-6 glass-card p-5 rounded-2xl shadow-xl animate-bounce">
-                            <div class="flex items-center gap-4">
-                                <div
-                                    class="w-12 h-12 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-lg">
-                                    <i data-lucide="banknote" class="w-6 h-6"></i>
-                                </div>
-                                <div>
-                                    <p
-                                        class="text-[10px] text-slate-500 uppercase font-black tracking-widest leading-none mb-1">
-                                        Earnings</p>
-                                    <p class="text-xl font-black text-slate-900 dark:text-white">$14.2k+</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <div class="relative mt-12 reveal">
+            <a href="{% url 'how_it_works' %}" class="ed-btn ed-btn-sunny ed-btn-lg">Walk through every step <i data-lucide="arrow-right" class="w-5 h-5"></i></a>
+        </div>
+    </div>
+</section>
+
+<!-- ============================== MINDFUL BAND ============================== -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div class="relative reveal">
+            <div class="relative aspect-[4/5] max-w-[460px] rounded-[40px] overflow-hidden" style="background:linear-gradient(160deg,#FFE29A,#FF9F7A 50%,#FF5FA2)">
+                <img src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=900&q=80" alt="Students laughing together on campus" class="w-full h-full object-cover" loading="lazy" onerror="this.remove()">
+                <div class="absolute inset-x-5 bottom-5 rounded-3xl p-5 glass-card">
+                    <p class="font-serif-i text-2xl leading-snug">&ldquo;Admissions season used to feel like a storm. Now it feels like a plan.&rdquo;</p>
+                    <p class="mt-3 text-xs font-bold uppercase tracking-[0.14em] ed-muted">The feeling we design for</p>
+                </div>
+            </div>
+            <div class="absolute -right-2 md:right-6 -top-6 w-28 h-28 rounded-full grid place-items-center text-center text-[11px] font-bold uppercase tracking-wider leading-tight ed-spin-slow" style="background:#FFC93C" aria-hidden="true">
+                <svg viewBox="0 0 100 100" class="absolute inset-0"><defs><path id="circ" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text font-size="10.5" font-weight="700" letter-spacing="2.4" fill="#1B1640"><textPath href="#circ">CALM · CLEAR · KIND · CALM · CLEAR · KIND ·</textPath></text></svg>
+                <i data-lucide="heart" class="w-6 h-6 text-[#1B1640]"></i>
+            </div>
+        </div>
+
+        <div class="reveal" style="--d:.1s">
+            <span class="ed-eyebrow tone-mint">Mindful by design</span>
+            <h2 class="mt-4 font-display font-bold text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] leading-[1] tracking-[-0.04em]">Admissions, <span class="font-serif-i text-mint">without</span> the anxiety.</h2>
+            <p class="mt-5 text-lg ed-sub leading-relaxed">We designed Edmender around one idea: everyone in the process should always know what happens next. Clear statuses, gentle reminders and honest numbers &mdash; so the people behind each application can breathe a little easier.</p>
+
+            <div class="mt-8 flex items-center gap-6 ed-card p-5">
+                <div class="relative w-24 h-24 shrink-0 grid place-items-center" aria-hidden="true">
+                    <span class="absolute inset-0 rounded-full breathe" style="background:radial-gradient(circle,#A7F0D8,#5EEAD4 60%,#14C79A)"></span>
+                    <span class="relative text-[11px] font-bold uppercase tracking-wider text-[#064E3B] breathe-label"></span>
+                </div>
+                <div>
+                    <p class="font-display font-bold text-lg">Take one breath with us.</p>
+                    <p class="text-sm ed-sub mt-1">Nine seconds. That&rsquo;s the pace we&rsquo;d like admissions to feel like &mdash; steady, not rushed.</p>
                 </div>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <!-- Partners & Stats -->
-    <section
-        class="py-12 bg-white/40 dark:bg-slate-900/40 backdrop-blur-sm border-y border-slate-200/50 dark:border-slate-800/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center items-center">
-                <div class="flex flex-col gap-1">
-                    <span class="text-3xl lg:text-4xl font-black gradient-text">1.2k+</span>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Partners</span>
-                </div>
-                <div class="flex flex-col gap-1">
-                    <span class="text-3xl lg:text-4xl font-black gradient-text">200+</span>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Institutions</span>
-                </div>
-                <div class="flex flex-col gap-1">
-                    <span class="text-3xl lg:text-4xl font-black gradient-text">50k+</span>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Apps Processed</span>
-                </div>
-                <div class="flex flex-col gap-1 border-l border-slate-200 dark:border-slate-800 hidden md:flex">
-                    <span class="text-3xl lg:text-4xl font-black gradient-text">24/7</span>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Live Support</span>
-                </div>
+<!-- ============================== BENTO ============================== -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal">
+        <div class="max-w-xl">
+            <span class="ed-eyebrow tone-sky">Inside the portal</span>
+            <h2 class="mt-4 font-display font-bold text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] leading-[1] tracking-[-0.04em]">Quietly powerful tools.</h2>
+        </div>
+        <p class="max-w-sm ed-sub">Every role &mdash; partner, campus, finance and leadership &mdash; gets a desk shaped around the decisions they make.</p>
+    </div>
+
+    <div class="bento mt-12">
+        <div class="reveal ed-card ed-card-hover tone-iris p-7 md:col-span-4 relative overflow-hidden min-h-[260px]">
+            <span class="ed-icon-tile"><i data-lucide="activity" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-2xl">A live pipeline you can feel</h3>
+            <p class="mt-2 ed-sub max-w-md">See each referral the moment it lands, which campus it&rsquo;s for, who closed it and where its commission stands.</p>
+            <div class="absolute right-6 bottom-6 hidden md:flex flex-col gap-2 w-64" aria-hidden="true">
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[color:var(--line)] shadow-sm ed-float" style="animation-delay:-1s"><span class="ed-avatar" style="width:32px;height:32px;border-radius:10px;font-size:12px">A</span><span class="text-xs font-bold flex-1">Arjun &middot; BBA</span><span class="ed-pill tone-mint" style="font-size:10px">Paid</span></div>
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[color:var(--line)] shadow-sm ed-float" style="animation-delay:-3s;--a1:#FF8A3D;--a2:#FFC93C"><span class="ed-avatar" style="width:32px;height:32px;border-radius:10px;font-size:12px;--a1:#FF8A3D;--a2:#FFC93C">N</span><span class="text-xs font-bold flex-1">Nidha &middot; Nursing</span><span class="ed-pill tone-sun" style="font-size:10px">Review</span></div>
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[color:var(--line)] shadow-sm ed-float" style="animation-delay:-5s"><span class="ed-avatar" style="width:32px;height:32px;border-radius:10px;font-size:12px;--a1:#14C79A;--a2:#2FB2FF">R</span><span class="text-xs font-bold flex-1">Rahul &middot; B.Tech</span><span class="ed-pill tone-iris" style="font-size:10px">Admitted</span></div>
             </div>
         </div>
-    </section>
+        <div class="reveal ed-card ed-card-hover tone-sun p-7 md:col-span-2" style="--d:.08s">
+            <span class="ed-icon-tile"><i data-lucide="armchair" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Seat tracking</h3>
+            <p class="mt-2 ed-sub text-sm">Campuses set capacity per course and watch seats fill in real time.</p>
+            <div class="mt-6 ed-meter tone-sun" style="--tone-2:#FF8A3D"><span style="width:72%"></span></div>
+            <p class="mt-2 text-xs font-bold ed-muted">72% filled &middot; example</p>
+        </div>
+        <div class="reveal ed-card ed-card-hover tone-mint p-7 md:col-span-2" style="--d:.12s">
+            <span class="ed-icon-tile"><i data-lucide="receipt" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Verified fees</h3>
+            <p class="mt-2 ed-sub text-sm">Finance checks each payment proof once &mdash; and the receipt goes out automatically.</p>
+        </div>
+        <div class="reveal ed-card ed-card-hover tone-coral p-7 md:col-span-2" style="--d:.16s">
+            <span class="ed-icon-tile"><i data-lucide="hand-coins" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Commission trail</h3>
+            <p class="mt-2 ed-sub text-sm">Eligibility, finance review, executive approval and settlement &mdash; every hop on record.</p>
+        </div>
+        <div class="reveal ed-card ed-card-hover tone-sky p-7 md:col-span-2" style="--d:.2s">
+            <span class="ed-icon-tile"><i data-lucide="calendar-heart" class="w-5 h-5"></i></span>
+            <h3 class="mt-5 font-display font-bold text-xl">Year-by-year lens</h3>
+            <p class="mt-2 ed-sub text-sm">Flip between academic years and every number in the portal follows along.</p>
+        </div>
+    </div>
+</section>
 
-    <!-- Features -->
-    <section class="py-24 lg:py-32" id="how-it-works">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-20">
-                <h2 class="text-4xl md:text-6xl font-black mb-6 tracking-tight">Engineered for Performance</h2>
-                <p class="text-lg text-slate-500 dark:text-slate-400 font-medium leading-relaxed">We've automated the
-                    heavy lifting so you can focus on scale and relationships.</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <!-- Card 1 -->
-                <div
-                    class="group glass-card p-10 rounded-[3rem] shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 border-b-4 border-b-primary/40">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center mb-8 shadow-lg group-hover:rotate-6 transition-transform">
-                        <i data-lucide="share-2" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4">Tracking Engine</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">Generate tracking links
-                        with cryptographic precision. One dashboard for every referral.</p>
-                </div>
-                <!-- Card 2 -->
-                <div
-                    class="group glass-card p-10 rounded-[3rem] shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 border-b-4 border-b-emerald-500/40">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mb-8 shadow-lg group-hover:rotate-6 transition-transform">
-                        <i data-lucide="bar-chart-3" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4">Live Analytics</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">Track every application
-                        stage in real-time. Knowledge is your primary competitive edge.</p>
-                </div>
-                <!-- Card 3 -->
-                <div
-                    class="group glass-card p-10 rounded-[3rem] shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 border-b-4 border-b-amber-500/40">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-amber-500 text-white flex items-center justify-center mb-8 shadow-lg group-hover:rotate-6 transition-transform">
-                        <i data-lucide="shield-check" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4">Secure Payouts</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">Automated commission
-                        structures with industry-certified settlement systems.</p>
-                </div>
+<!-- ============================== CTA ============================== -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="reveal relative overflow-hidden rounded-[40px] px-8 py-16 md:p-20 text-center" style="background:#FFC93C;">
+        <svg class="absolute -left-10 -top-10 w-44 h-44 ed-spin-slow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L58 42 L96 50 L58 58 L50 96 L42 58 L4 50 L42 42 Z" fill="#FF6A4D"/></svg>
+        <div class="absolute -right-16 -bottom-16 w-64 h-64 ed-blob" style="background:#6C4DFF" aria-hidden="true"></div>
+        <div class="absolute right-[18%] top-8 w-10 h-10 rounded-full ed-float" style="background:#14C79A" aria-hidden="true"></div>
+        <div class="relative">
+            <h2 class="font-display font-bold text-[clamp(2.2rem,1.3rem+3.6vw,4.6rem)] leading-[0.95] tracking-[-0.045em] text-[#1B1640] max-w-3xl mx-auto">Help a student find their place.<br><span class="font-serif-i">Start today.</span></h2>
+            <p class="mt-6 text-lg text-[#1B1640]/75 max-w-xl mx-auto">Create your partner account in under two minutes. Once an administrator approves you, your campus links are ready to share.</p>
+            <div class="mt-9 flex flex-wrap justify-center gap-3">
+                {% if not user.is_authenticated %}
+                <a href="{% url 'register_cre' %}" class="ed-btn ed-btn-dark ed-btn-lg">Become a partner <i data-lucide="arrow-right" class="w-5 h-5"></i></a>
+                <a href="{% url 'login' %}" class="ed-btn ed-btn-lg" style="background:#fff;color:#1B1640">I already have an account</a>
+                {% else %}
+                <a href="{% url 'cre_dashboard' %}" class="ed-btn ed-btn-dark ed-btn-lg">Go to my portal <i data-lucide="arrow-right" class="w-5 h-5"></i></a>
+                {% endif %}
             </div>
         </div>
-    </section>
+    </div>
+</section>
+{% endblock %}
 
-    <!-- CTA Section -->
-    <section class="py-24 relative overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="relative bg-stone-900 rounded-[2.5rem] sm:rounded-[4rem] p-8 sm:p-12 md:p-24 overflow-hidden shadow-3xl text-center">
-                <div class="absolute inset-0 bg-primary/10 blur-[80px]"></div>
-                <div class="relative z-10 flex flex-col items-center gap-10">
-                    <h2 class="text-4xl sm:text-5xl md:text-7xl font-black text-white tracking-tight max-w-4xl mx-auto">
-                        Ready to Scale Your <span class="gradient-text">Influence</span>?
-                    </h2>
-                    <p class="text-xl text-slate-400 max-w-2xl font-medium px-4">Stop manual tracking. Start
-                        professional scaling. Join the next generation of recruitment executives.</p>
-                    <div class="flex flex-wrap justify-center gap-6 w-full">
-                        {% if not user.is_authenticated %}
-                        <a href="{% url 'register_cre' %}"
-                            class="h-16 px-12 rounded-2xl bg-primary text-white font-black text-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-primary/40">
-                            Apply for Partnership
-                        </a>
-                        {% else %}
-                        <a href="{% url 'cre_dashboard' %}"
-                            class="h-16 px-12 rounded-2xl bg-white text-slate-900 font-black text-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-2xl">
-                            Go to Dashboard
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-</main>
+{% block extra_js %}
+<script>
+    (function () {
+        var hero = document.getElementById('hero');
+        var glow = document.getElementById('cursor-glow');
+        if (!hero || !glow || window.matchMedia('(hover: none)').matches) return;
+        hero.addEventListener('mousemove', function (e) {
+            var r = hero.getBoundingClientRect();
+            glow.style.left = (e.clientX - r.left) + 'px';
+            glow.style.top = (e.clientY - r.top) + 'px';
+            glow.style.opacity = 1;
+        });
+        hero.addEventListener('mouseleave', function () { glow.style.opacity = 0; });
+    })();
+</script>
 {% endblock %}

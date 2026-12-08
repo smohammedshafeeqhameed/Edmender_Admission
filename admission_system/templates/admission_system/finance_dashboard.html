@@ -1,331 +1,261 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}Finance Operations Dashboard{% endblock %}
+{% block title %}Fee verification &middot; Edmender Finance Desk{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50/50 dark:bg-slate-900/50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-7xl mx-auto space-y-10">
-
-        <!-- Initial Headings & Stats -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div class="space-y-4">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-black uppercase tracking-widest">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i> Finance Operations
-                </div>
-                <h1 class="text-4xl md:text-5xl font-black text-slate-900 dark:text-white leading-none tracking-tight">
-                    Welcome back, {{ request.user.first_name|default:request.user.username }}
-                </h1>
-                <p class="text-slate-500 font-medium text-lg flex items-center gap-2">
-                    <i data-lucide="calendar" class="w-5 h-5 text-slate-400"></i>
-                    {% now "l, F j, Y" %}
-                </p>
-            </div>
-            
-            <div class="flex items-center gap-4">
-                <a href="{% url 'finance_commission_dashboard' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors">
-                    <i data-lucide="badge-percent" class="w-4 h-4"></i>
-                    Commission Applications
-                </a>
-                <a href="{% url 'logout' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-                    <i data-lucide="log-out" class="w-4 h-4 text-slate-400"></i>
-                    Logout
-                </a>
+<div class="ed-stack">
+    <!-- ===== Head ===== -->
+    <section class="relative overflow-hidden rounded-[28px] p-6 sm:p-9 reveal" style="background:linear-gradient(125deg,#E1FBF2 0%,#FFF6D6 55%,#FFE9E2 100%)">
+        <svg class="absolute -right-6 -bottom-10 w-[340px] hidden md:block" viewBox="0 0 340 300" aria-hidden="true">
+            <circle cx="190" cy="150" r="120" fill="#fff" opacity=".6"/>
+            <rect x="110" y="70" width="160" height="190" rx="22" fill="#fff" stroke="#1B1640" stroke-width="4"/>
+            <rect x="135" y="100" width="90" height="10" rx="5" fill="#C9F2E3"/>
+            <rect x="135" y="124" width="110" height="10" rx="5" fill="#EDE8FF"/>
+            <rect x="135" y="148" width="70" height="10" rx="5" fill="#EDE8FF"/>
+            <circle cx="240" cy="210" r="30" fill="#14C79A"/>
+            <path d="M226 210 l10 10 l18 -20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="80" cy="90" r="18" fill="#FFC93C" class="ed-float"/><text x="80" y="97" text-anchor="middle" font-size="20" font-weight="800" fill="#1B1640">₹</text>
+            <circle cx="300" cy="60" r="10" fill="#FF6A4D" class="ed-float" style="animation-delay:-2.5s"/>
+        </svg>
+        <div class="relative max-w-xl">
+            <span class="ed-eyebrow tone-mint"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Finance desk</span>
+            <h1 class="ed-title mt-3">Hello, {{ request.user.first_name|default:request.user.username }} <span class="font-serif-i" style="color:#0EA67F">let's clear the queue.</span></h1>
+            <p class="ed-sub mt-3 flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4"></i> {% now "l, j F Y" %}</p>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <a href="{% url 'finance_commission_dashboard' %}" class="ed-btn ed-btn-sunny"><i data-lucide="badge-percent" class="w-4 h-4"></i> Commission claims</a>
             </div>
         </div>
+    </section>
 
-        <!-- Metric Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
-                <div class="absolute -right-4 -top-4 w-24 h-24 bg-amber-50 dark:bg-amber-900/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
-                <div class="relative z-10 flex gap-4">
-                    <div class="w-14 h-14 bg-amber-100 dark:bg-amber-900/30 rounded-2xl flex items-center justify-center text-amber-600 shrink-0">
-                        <i data-lucide="clock" class="w-7 h-7"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">Awaiting Verification</p>
-                        <p class="text-4xl font-black text-slate-900 dark:text-white">{{ pending_count }}</p>
-                    </div>
-                </div>
+    <!-- ===== Stats ===== -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="ed-card ed-stat tone-sun reveal" data-tilt>
+            <div class="flex items-center justify-between">
+                <span class="ed-icon-tile"><i data-lucide="hourglass" class="w-5 h-5"></i></span>
+                {% if pending_count > 0 %}<span class="ed-pill tone-sun ed-pill-live">Needs you</span>{% endif %}
             </div>
-
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
-                <div class="absolute -right-4 -top-4 w-24 h-24 bg-emerald-50 dark:bg-emerald-900/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
-                <div class="relative z-10 flex gap-4">
-                    <div class="w-14 h-14 bg-emerald-100 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0">
-                        <i data-lucide="check-circle" class="w-7 h-7"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">Cleared Transactions</p>
-                        <p class="text-4xl font-black text-slate-900 dark:text-white">{{ total_verified }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
-                <div class="absolute -right-4 -top-4 w-24 h-24 bg-primary/5 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
-                <div class="relative z-10 flex gap-4">
-                    <div class="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary shrink-0">
-                        <i data-lucide="indian-rupee" class="w-7 h-7"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">Verified Revenue</p>
-                        <p class="text-4xl font-black text-slate-900 dark:text-white group-hover:-translate-y-1 transition-transform">₹{{ total_revenue|floatformat:"0" }}</p>
-                    </div>
-                </div>
-            </div>
+            <div class="ed-stat-value mt-5" data-count="{{ pending_count }}">{{ pending_count }}</div>
+            <p class="ed-stat-label mt-2">Waiting to be checked</p>
         </div>
-
-        <!-- College-wise Breakdown -->
-        <div class="space-y-6">
-            <h3 class="text-sm font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500">College Breakdown</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {% for data in colleges_data %}
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2rem] p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div class="flex items-start justify-between mb-4">
-                        <div class="w-14 h-14 bg-white dark:bg-slate-900 rounded-2xl flex items-center justify-center p-2 border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
-                            {% if data.college.logo_url %}
-                            <img src="{{ data.college.logo_url }}" alt="{{ data.college.name }}" class="w-full h-full object-contain">
-                            {% else %}
-                            <i data-lucide="building-2" class="w-6 h-6 text-slate-400"></i>
-                            {% endif %}
-                        </div>
-                        <span class="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black rounded-full uppercase tracking-widest">{{ data.count }} Apps</span>
-                    </div>
-                    <h4 class="text-lg font-black text-slate-900 dark:text-white mb-1 leading-tight">{{ data.college.name }}</h4>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">{{ data.college.city|default:"Registered Institution" }}</p>
-                    <div class="flex items-end justify-between border-t border-slate-50 dark:border-slate-700/50 pt-4">
-                        <div>
-                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Income</p>
-                            <p class="text-xl font-black text-slate-900 dark:text-white">₹{{ data.revenue|floatformat:"0" }}</p>
-                        </div>
-                        <a href="?college={{ data.college.id }}" class="text-xs font-black text-primary hover:text-primary/80 flex items-center gap-1 transition-colors">
-                            Filter <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                        </a>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
+        <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="badge-check" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ total_verified }}">{{ total_verified }}</div>
+            <p class="ed-stat-label mt-2">Payments cleared</p>
         </div>
+        <div class="ed-card ed-stat tone-iris reveal" style="--d:.1s" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="indian-rupee" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ total_revenue|floatformat:'0' }}" data-prefix="₹">₹{{ total_revenue|floatformat:"0" }}</div>
+            <p class="ed-stat-label mt-2">Verified fees</p>
+        </div>
+    </section>
 
-        {% if messages %}
-        <div class="space-y-4">
-            {% for message in messages %}
-            <div class="px-6 py-4 rounded-2xl font-bold flex items-center gap-3 animate-in fade-in slide-in-from-top-2 {% if message.tags == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
-                <i data-lucide="{% if message.tags == 'success' %}check-circle{% else %}alert-circle{% endif %}" class="w-5 h-5 shrink-0"></i>
-                {{ message }}
-            </div>
+    <!-- ===== Campuses ===== -->
+    <section>
+        <div class="mb-4">
+            <h2 class="ed-section-title">By campus</h2>
+            <p class="ed-section-sub">Tap a campus to narrow the queue below.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {% for data in colleges_data %}
+            <a href="?college={{ data.college.id }}" class="ed-card ed-card-hover p-6 group reveal {% if request.GET.college == data.college.id|stringformat:'i' %}tone-iris{% endif %}" style="--d:{{ forloop.counter0 }}0ms{% if request.GET.college == data.college.id|stringformat:'i' %};border-color:var(--iris);box-shadow:0 0 0 3px var(--iris-soft){% endif %}">
+                <div class="flex items-start justify-between gap-3">
+                    <span class="ed-logo-tile" style="width:52px;height:52px">
+                        {% if data.college.logo_url %}<img src="{{ data.college.logo_url }}" alt="">{% else %}<i data-lucide="building-2" class="w-6 h-6 ed-muted"></i>{% endif %}
+                    </span>
+                    <span class="ed-pill tone-iris no-dot">{{ data.count }} application{{ data.count|pluralize }}</span>
+                </div>
+                <h3 class="mt-4 font-display font-bold text-lg leading-snug">{{ data.college.name }}</h3>
+                <p class="text-xs ed-muted mt-1 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> {{ data.college.city|default:"Partner campus" }}</p>
+                <div class="mt-5 pt-4 border-t border-dashed border-[color:var(--line-2)] flex items-end justify-between">
+                    <div>
+                        <p class="ed-kicker">Fees verified</p>
+                        <p class="font-display font-bold text-xl">₹{{ data.revenue|floatformat:"0" }}</p>
+                    </div>
+                    <span class="text-xs font-bold text-primary inline-flex items-center gap-1 transition-transform group-hover:translate-x-1">Show queue <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+                </div>
+            </a>
             {% endfor %}
         </div>
-        {% endif %}
+    </section>
 
-        <!-- Pending Verifications -->
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm overflow-hidden">
-            <div class="px-8 py-6 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <h2 class="text-xl font-black flex items-center gap-3 text-slate-900 dark:text-white">
-                    <i data-lucide="bell-ring" class="text-amber-500"></i> Verification Queue
-                </h2>
-                <div class="flex flex-col sm:flex-row items-center gap-4">
-                    {% if pending_count > 0 %}
-                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-600 text-[10px] font-black uppercase tracking-widest animate-pulse">
-                        Action Required
-                    </span>
-                    {% endif %}
-                    
-                    <form method="get" class="flex items-center gap-3">
-                        <div class="relative">
-                            <select name="college" onchange="this.form.submit()" class="pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white appearance-none focus:ring-2 focus:ring-primary outline-none min-w-[180px]">
-                                <option value="">All Institutions</option>
-                                {% for college in all_colleges %}
-                                <option value="{{ college.id }}" {% if request.GET.college == college.id|stringformat:"i" %}selected{% endif %}>{{ college.name }}</option>
-                                {% endfor %}
-                            </select>
-                            <i data-lucide="chevron-down" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                        </div>
-                        {% if request.GET.college %}
-                        <a href="?" class="p-2.5 bg-slate-100 dark:bg-slate-700 text-slate-500 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors" title="Clear Filter">
-                            <i data-lucide="filter-x" class="w-4 h-4"></i>
-                        </a>
-                        {% endif %}
-                    </form>
+    <!-- ===== Queue ===== -->
+    <section class="ed-card overflow-hidden reveal" id="queue">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-sun" style="width:40px;height:40px;border-radius:13px"><i data-lucide="bell-ring" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">Verification queue</h2>
+                    <p class="ed-section-sub">Match each reference with the bank statement, then approve or send it back.</p>
                 </div>
             </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 dark:bg-slate-900/50">
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Student & Contact</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">College & Course</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Transaction Details</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Date Logged</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                        {% for app in pending_apps %}
-                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors group">
-                            <td class="px-8 py-6">
-                                <div class="font-bold text-slate-900 dark:text-white text-lg leading-none mb-1">{{ app.student.name }}</div>
-                                <div class="text-xs text-slate-500 font-medium">{{ app.student.email }} <br/>{{ app.student.phone }}</div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <span class="inline-block px-3 py-1 bg-primary/10 text-primary text-[10px] font-black rounded-lg mb-2 uppercase tracking-wide">{{ app.college.name }}</span>
-                                <div class="font-bold text-sm text-slate-700 dark:text-slate-300 leading-tight">{{ app.course.name }}</div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <div class="font-mono text-xs bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 mb-2 inline-block">ID: {{ app.transaction_id }}</div>
+            <form method="get" class="flex items-center gap-2 w-full sm:w-auto">
+                <label for="fin-college" class="sr-only">Campus</label>
+                <select id="fin-college" name="college" onchange="this.form.submit()" class="ed-input ed-input-sm" style="min-width:200px">
+                    <option value="">All campuses</option>
+                    {% for college in all_colleges %}
+                    <option value="{{ college.id }}" {% if request.GET.college == college.id|stringformat:"i" %}selected{% endif %}>{{ college.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if request.GET.college %}
+                <a href="?" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Clear filter" aria-label="Clear filter"><i data-lucide="filter-x" class="w-4 h-4"></i></a>
+                {% endif %}
+            </form>
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[1060px]">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Campus &amp; programme</th>
+                        <th>Payment reference</th>
+                        <th>Submitted</th>
+                        <th class="text-right">Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in pending_apps %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="ed-avatar" style="width:38px;height:38px;border-radius:12px;font-size:13px;--a1:#14C79A;--a2:#2FB2FF">{{ app.student.name|make_list|first|upper }}</span>
+                                <div class="min-w-0">
+                                    <span class="block ed-strong">{{ app.student.name }}</span>
+                                    <span class="block text-xs ed-muted">{{ app.student.email }}</span>
+                                    <span class="block text-xs ed-muted">{{ app.student.phone }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ app.college.name }}</span>
+                            <span class="block text-sm font-semibold mt-1.5">{{ app.course.name }}</span>
+                        </td>
+                        <td>
+                            <span class="ed-tag font-mono">{{ app.transaction_id }}</span>
+                            <div class="mt-2">
                                 {% if app.payment_screenshot %}
-                                <div>
-                                    <button type="button" onclick="showProof('{{ app.payment_screenshot.url }}', '{{ app.transaction_id }}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-500 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
-                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> View Proof
-                                    </button>
-                                </div>
+                                <button type="button" class="ed-btn ed-btn-soft ed-btn-sm" data-proof-url="{{ app.payment_screenshot.url }}" data-proof-id="{{ app.transaction_id }}" onclick="showProof(this.dataset.proofUrl, this.dataset.proofId)">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> See screenshot
+                                </button>
                                 {% else %}
-                                <span class="text-xs font-bold text-red-500"><i data-lucide="alert-triangle" class="w-3 h-3 inline"></i> No Proof</span>
+                                <span class="ed-pill tone-coral" style="font-size:11px">No screenshot</span>
                                 {% endif %}
-                            </td>
-                            <td class="px-8 py-6 text-sm font-medium text-slate-500 dark:text-slate-400">
-                                {{ app.applied_at|date:"M j, Y" }}
-                                <div class="text-xs">{{ app.applied_at|time:"g:i A" }}</div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <form method="post" action="{% url 'finance_verify_payment' %}" class="flex items-center justify-end gap-2" onsubmit="return confirm('Are you sure you want to approve this payment?');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="app_id" value="{{ app.id }}">
-                                    
-                                    <div class="relative w-28 shrink-0">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 font-black text-slate-400 text-xs">₹</span>
-                                        <input type="number" name="amount_paid" value="1500" class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 transition-all outline-none" required>
-                                    </div>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            <span class="block text-sm font-semibold">{{ app.applied_at|date:"j M Y" }}</span>
+                            <span class="block text-xs ed-muted">{{ app.applied_at|time:"g:i A" }}</span>
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'finance_verify_payment' %}" class="flex items-center justify-end gap-2" onsubmit="return confirm('Approve this payment?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="app_id" value="{{ app.id }}">
+                                <label class="relative w-28 shrink-0">
+                                    <span class="sr-only">Amount received</span>
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 font-bold ed-muted text-xs pointer-events-none">₹</span>
+                                    <input type="number" name="amount_paid" value="1500" required class="ed-input ed-input-sm font-semibold" style="padding-left:1.6rem">
+                                </label>
+                                <button type="submit" name="action" value="approve" class="ed-btn ed-btn-mint ed-btn-sm" title="Approve payment">
+                                    <i data-lucide="check" class="w-4 h-4"></i> Approve
+                                </button>
+                                <button type="submit" name="action" value="reject" onclick="return confirm('Send this payment back? The student will need to upload proof again.');" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" style="color:#D9432A" title="Reject payment" aria-label="Reject payment">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="ed-empty tone-mint">
+                                <div class="ed-empty-art ed-float"><i data-lucide="coffee" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">All clear</p>
+                                <p class="text-sm ed-muted mt-1">Nothing is waiting to be checked. Take a breath.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-                                    <button type="submit" name="action" value="approve" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white p-2 rounded-xl transition-colors shadow-sm" title="Approve">
-                                        <i data-lucide="check" class="w-5 h-5"></i>
-                                    </button>
-                                    
-                                    <button type="submit" name="action" value="reject" onclick="return confirm('Reject this transaction? The user will need to upload proof again.');" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white p-2 rounded-xl transition-colors shadow-sm ml-2" title="Reject">
-                                        <i data-lucide="x" class="w-5 h-5"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="py-16 text-center">
-                                <div class="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-300 dark:text-slate-600 mx-auto mb-4">
-                                    <i data-lucide="inbox" class="w-8 h-8"></i>
-                                </div>
-                                <h3 class="text-lg font-black text-slate-900 dark:text-white mb-1">Queue Empty</h3>
-                                <p class="text-slate-500 font-medium">No transactions currently pending verification.</p>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    <!-- ===== History ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-iris" style="width:40px;height:40px;border-radius:13px"><i data-lucide="history" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">Recent decisions</h2>
+                    <p class="ed-section-sub">The latest 50 payments you and your team have checked.</p>
+                </div>
             </div>
         </div>
-
-        <!-- History -->
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm overflow-hidden mb-8">
-            <div class="px-8 py-6 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                <h2 class="text-xl font-black flex items-center gap-3 text-slate-900 dark:text-white">
-                    <i data-lucide="history" class="text-primary"></i> Verification History (Recent 50)
-                </h2>
-            </div>
-            
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 dark:bg-slate-900/50">
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Applicat ID</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Student</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 border-x border-slate-200 dark:border-slate-700 text-center">Amount Resolved</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Transaction ID</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 text-right">Final Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                        {% for history in history_apps %}
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                            <td class="px-8 py-4 font-mono text-xs text-slate-500">app_{{ history.id }}</td>
-                            <td class="px-8 py-4 font-bold text-sm text-slate-700 dark:text-slate-300">{{ history.student.name }}</td>
-                            <td class="px-8 py-4 font-black text-center text-slate-900 dark:text-white border-x border-slate-100 dark:border-slate-800">
-                                {% if history.payment_status == 'Success' %}
-                                    ₹{{ history.amount_paid|floatformat:"0" }}
-                                {% else %}
-                                    -
-                                {% endif %}
-                            </td>
-                            <td class="px-8 py-4 font-mono text-xs text-slate-600 bg-slate-50 dark:bg-slate-900 inline-block mt-3 px-2 py-1 rounded">{{ history.transaction_id|default:"-" }}</td>
-                            <td class="px-8 py-4 text-right">
-                                {% if history.payment_status == 'Success' %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-black uppercase tracking-widest">
-                                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Approved
-                                </span>
-                                {% else %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-black uppercase tracking-widest">
-                                    <i data-lucide="x" class="w-3.5 h-3.5"></i> Rejected
-                                </span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="px-8 py-8 text-center text-slate-500 font-medium text-sm italic">
-                                No historical data available yet.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[760px]">
+                <thead>
+                    <tr>
+                        <th>Application</th>
+                        <th>Student</th>
+                        <th>Amount</th>
+                        <th>Payment reference</th>
+                        <th class="text-right">Outcome</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for history in history_apps %}
+                    <tr>
+                        <td class="font-mono text-xs ed-muted">app_{{ history.id }}</td>
+                        <td class="ed-strong">{{ history.student.name }}</td>
+                        <td class="font-display font-bold">{% if history.payment_status == 'Success' %}₹{{ history.amount_paid|floatformat:"0" }}{% else %}<span class="ed-muted">—</span>{% endif %}</td>
+                        <td><span class="ed-tag font-mono">{{ history.transaction_id|default:"—" }}</span></td>
+                        <td class="text-right">
+                            {% if history.payment_status == 'Success' %}<span class="ed-pill tone-mint">Approved</span>
+                            {% else %}<span class="ed-pill tone-coral">Rejected</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-10 text-sm ed-muted">No decisions recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
-    </div>
+    </section>
 </div>
 
-<!-- Shared Modal for viewing screenshot -->
-<div id="shared_modal" class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm shadow-2xl transition-opacity opacity-0 pointer-events-none" style="transition: all 0.2s ease-in-out;">
-    <div class="relative bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl scale-95 transform transition-transform" id="shared_modal_content">
-        <div class="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-700">
-            <h3 class="font-black text-slate-900 dark:text-white">Transaction Screenshot</h3>
-            <button onclick="closeSharedModal()" class="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-full p-2 transition-colors">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
+<!-- ===== Screenshot viewer ===== -->
+<dialog id="shared_modal" class="ed-dialog" aria-labelledby="shared_modal_title">
+    <div id="shared_modal_content">
+        <div class="px-6 py-4 flex items-center justify-between gap-4 border-b border-[color:var(--line)]">
+            <h3 id="shared_modal_title" class="font-display font-bold text-lg">Payment screenshot</h3>
+            <button type="button" onclick="closeSharedModal()" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <div class="p-4 bg-slate-50 flex justify-center items-center">
-            <img id="shared_modal_img" src="" alt="Receipt" class="max-h-[60vh] object-contain rounded-xl border border-slate-200">
+        <div class="p-4 grid place-items-center" style="background:#F6F4FB">
+            <img id="shared_modal_img" src="" alt="Payment screenshot" class="max-h-[60vh] object-contain rounded-2xl border border-[color:var(--line)]">
         </div>
-        <div class="px-6 py-4 bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
-            <span id="shared_modal_id" class="font-mono text-sm font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 rounded"></span>
-            <button onclick="closeSharedModal()" class="font-bold text-sm text-slate-500 hover:text-slate-800 dark:hover:text-white">Close</button>
+        <div class="px-6 py-4 flex items-center justify-between gap-4">
+            <span id="shared_modal_id" class="ed-tag font-mono"></span>
+            <button type="button" onclick="closeSharedModal()" class="ed-btn ed-btn-dark ed-btn-sm">Done</button>
         </div>
     </div>
-</div>
+</dialog>
 
 <script>
-    const sharedModal = document.getElementById('shared_modal');
-    const sharedContent = document.getElementById('shared_modal_content');
-    const sharedImg = document.getElementById('shared_modal_img');
-    const sharedId = document.getElementById('shared_modal_id');
-
-    function showProof(imgUrl, transId) {
-        sharedImg.src = imgUrl;
-        sharedId.textContent = transId;
-        
-        sharedModal.classList.remove('opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-            sharedContent.classList.remove('scale-95');
-            sharedContent.classList.add('scale-100');
-        }, 10);
-    }
-    
-    function closeSharedModal() {
-        sharedContent.classList.remove('scale-100');
-        sharedContent.classList.add('scale-95');
-        setTimeout(() => {
-            sharedModal.classList.add('opacity-0', 'pointer-events-none');
-        }, 150);
-    }
+    (function () {
+        var modal = document.getElementById('shared_modal');
+        var img = document.getElementById('shared_modal_img');
+        var idEl = document.getElementById('shared_modal_id');
+        window.showProof = function (imgUrl, transId) {
+            img.src = imgUrl;
+            idEl.textContent = transId || '';
+            if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open', '');
+        };
+        window.closeSharedModal = function () {
+            if (typeof modal.close === 'function') modal.close(); else modal.removeAttribute('open');
+        };
+        modal.addEventListener('click', function (e) { if (e.target === modal) window.closeSharedModal(); });
+    })();
 </script>
 {% endblock %}

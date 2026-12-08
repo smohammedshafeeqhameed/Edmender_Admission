@@ -1,97 +1,108 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}Privacy Policy - AdmissionPro CRE{% endblock %}
+{% block title %}Privacy promise &middot; Edmender College Admissions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .legal h2 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+    .legal h2 .n { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: .9rem; background: var(--tone-soft); color: var(--tone); flex-shrink: 0; }
+    .legal p, .legal li { color: var(--ink-2); line-height: 1.75; }
+    .legal section { scroll-margin-top: 110px; }
+    .toc a { display: block; padding: 8px 12px; border-radius: 12px; font-size: .9rem; font-weight: 600; color: var(--ink-2); transition: background-color .2s, color .2s; }
+    .toc a:hover, .toc a.is-active { background: var(--iris-soft); color: var(--iris); }
+</style>
+{% endblock %}
 
 {% block content %}
-<main class="min-h-screen bg-slate-50 dark:bg-background-dark">
-    <!-- Hero -->
-    <section class="relative pt-24 pb-20 overflow-hidden bg-slate-900 text-white">
-        <div class="absolute inset-0 bg-primary/20 blur-[120px]"></div>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-[10px] font-black uppercase tracking-widest mb-8">
-                Legal
-            </div>
-            <h1 class="text-4xl md:text-6xl font-black mb-6 tracking-tighter leading-[1.1]">Privacy Policy</h1>
-            <p class="text-slate-300 font-medium">Last updated: 29 November 2026</p>
-        </div>
-    </section>
+<section class="max-w-[1180px] mx-auto px-6 pt-16 lg:pt-20">
+    <div class="reveal max-w-3xl">
+        <span class="ed-eyebrow tone-iris">Privacy promise</span>
+        <h1 class="mt-5 font-display font-bold text-[clamp(2.4rem,1.5rem+3.6vw,4.4rem)] leading-[0.95] tracking-[-0.045em]">Your information, <span class="font-serif-i text-primary">handled with care.</span></h1>
+        <p class="mt-5 ed-sub text-lg">Last updated: 29 November 2026</p>
+    </div>
 
-    <!-- Content -->
-    <section class="py-20">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="prose prose-slate dark:prose-invert max-w-none space-y-10 text-slate-600 dark:text-slate-300 leading-relaxed">
+    <div class="reveal mt-8 flex items-start gap-4 p-5 rounded-3xl max-w-3xl" style="background:var(--sun-soft);border:1px solid #FBE3A1">
+        <span class="ed-icon-tile tone-sun"><i data-lucide="info" class="w-5 h-5"></i></span>
+        <p class="text-sm ed-sub leading-relaxed">This is a standard placeholder policy. Please review and customise it with your own legal / compliance team before relying on it for a live admissions site &mdash; it does not yet reflect your institution&rsquo;s specific vendors, retention periods or local data-protection obligations.</p>
+    </div>
+</section>
 
-                <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-6 text-amber-800 dark:text-amber-200 text-sm font-medium">
-                    This is a standard placeholder policy. Please review and customize it with your own legal/compliance
-                    team before relying on it for a live admissions site - it does not yet reflect your institution's
-                    specific vendors, retention periods, or local data-protection obligations.
-                </div>
+<section class="max-w-[1180px] mx-auto px-6 pt-12">
+    <div class="grid lg:grid-cols-[240px_1fr] gap-10">
+        <nav class="toc hidden lg:block sticky top-28 self-start" aria-label="On this page">
+            <p class="ed-kicker px-3 mb-2">On this page</p>
+            <a href="#p1">Who this covers</a>
+            <a href="#p2">What we collect</a>
+            <a href="#p3">How we use it</a>
+            <a href="#p4">How we protect it</a>
+            <a href="#p5">Sharing with campuses</a>
+            <a href="#p6">Your choices</a>
+            <a href="#p7">Changes</a>
+            <a href="#p8">Contact</a>
+        </nav>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">1. Who this applies to</h2>
-                    <p>This Privacy Policy explains how we collect, use, and protect information when you use this
-                        admissions platform - whether you are a prospective student submitting an application, a
-                        Campus Relationship Executive (CRE) referring students, or a staff member of an affiliated
-                        college reviewing applications.</p>
-                </div>
+        <article class="legal ed-card p-7 md:p-12 space-y-12">
+            <section id="p1" class="tone-iris">
+                <h2><span class="n">1</span> Who this covers</h2>
+                <p class="mt-4">This policy explains how Edmender College Admissions collects, uses and protects information when you use this admissions platform &mdash; whether you&rsquo;re a prospective student submitting an application, an admission partner (CRE) referring students, or a staff member of an affiliated campus reviewing applications.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">2. Information we collect</h2>
-                    <ul class="list-disc pl-6 space-y-2">
-                        <li><strong>Student applicants:</strong> name, contact details, date of birth, gender, address,
-                            Aadhaar number, parent/guardian details, academic marksheets (10th/11th/12th), a passport-size
-                            photo, course and add-on course preferences, and payment confirmation details (transaction ID
-                            and payment screenshot).</li>
-                        <li><strong>Referring CREs:</strong> name, username, email, phone number, and the colleges you are
-                            allocated to.</li>
-                        <li><strong>Usage data:</strong> basic technical information (such as pages visited) needed to
-                            operate and secure the platform.</li>
-                    </ul>
-                </div>
+            <section id="p2" class="tone-coral">
+                <h2><span class="n">2</span> What we collect</h2>
+                <ul class="mt-4 space-y-3">
+                    <li class="flex gap-3"><i data-lucide="backpack" class="w-5 h-5 shrink-0 mt-1 text-coral"></i><span><strong class="text-[color:var(--ink)]">Students:</strong> name, contact details, date of birth, gender, address, Aadhaar number, parent / guardian details, academic marksheets (10th / 11th / 12th), a passport-size photo, programme and add-on preferences, and payment confirmation details (transaction ID and payment screenshot).</span></li>
+                    <li class="flex gap-3"><i data-lucide="megaphone" class="w-5 h-5 shrink-0 mt-1 text-coral"></i><span><strong class="text-[color:var(--ink)]">Admission partners:</strong> name, username, email, phone number, and the campuses you&rsquo;re assigned to.</span></li>
+                    <li class="flex gap-3"><i data-lucide="activity" class="w-5 h-5 shrink-0 mt-1 text-coral"></i><span><strong class="text-[color:var(--ink)]">Usage data:</strong> basic technical information (such as pages visited) needed to operate and secure the platform.</span></li>
+                </ul>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">3. How we use this information</h2>
-                    <p>We use the information you provide to process admission applications, verify payments, generate
-                        the printable application form, communicate with you about the status of an application, and
-                        calculate referral commissions for CREs. We do not sell personal information to third parties.</p>
-                </div>
+            <section id="p3" class="tone-mint">
+                <h2><span class="n">3</span> How we use it</h2>
+                <p class="mt-4">We use the information you provide to process admission applications, verify payments, generate the printable application form, keep you informed about the status of an application, and calculate referral commissions for admission partners. <strong class="text-[color:var(--ink)]">We do not sell personal information to third parties.</strong></p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">4. How we store and protect it</h2>
-                    <p>Uploaded documents, photos, and payment screenshots are stored securely and are only accessible to
-                        authorized college admissions staff, finance staff, and platform administrators who need them to
-                        process your application. Access to the admin and dashboard areas requires a login.</p>
-                </div>
+            <section id="p4" class="tone-sky">
+                <h2><span class="n">4</span> How we protect it</h2>
+                <p class="mt-4">Uploaded documents, photos and payment screenshots are stored securely and are only accessible to authorised campus admissions staff, finance staff and platform administrators who need them to process your application. Every portal area requires a sign-in.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">5. Sharing with colleges</h2>
-                    <p>When you apply to a specific college through this platform, the information you submit is shared
-                        with that college's admissions team for the purpose of processing your application and
-                        admission.</p>
-                </div>
+            <section id="p5" class="tone-sun">
+                <h2><span class="n">5</span> Sharing with campuses</h2>
+                <p class="mt-4">When you apply to a specific campus through this platform, the information you submit is shared with that campus&rsquo;s admissions team so they can process your application and admission.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">6. Your choices</h2>
-                    <p>You can ask us to correct inaccurate information you've submitted, or ask what information we hold
-                        about you, by contacting the college you applied to or using the details on our
-                        <a href="{% url 'support' %}" class="text-primary font-bold hover:underline">Support</a> page.</p>
-                </div>
+            <section id="p6" class="tone-bloom">
+                <h2><span class="n">6</span> Your choices</h2>
+                <p class="mt-4">You can ask us to correct inaccurate information you&rsquo;ve submitted, or ask what information we hold about you, by contacting the campus you applied to or using the details on our <a href="{% url 'support' %}" class="font-bold text-primary hover:underline underline-offset-4">Help centre</a>.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">7. Changes to this policy</h2>
-                    <p>We may update this policy from time to time. Continued use of the platform after an update means
-                        you accept the revised policy.</p>
-                </div>
+            <section id="p7" class="tone-ink">
+                <h2><span class="n">7</span> Changes to this policy</h2>
+                <p class="mt-4">We may update this policy from time to time. Continuing to use the platform after an update means you accept the revised policy.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">8. Contact us</h2>
-                    <p>Questions about this policy can be sent through our
-                        <a href="{% url 'support' %}" class="text-primary font-bold hover:underline">Support</a> page.</p>
-                </div>
+            <section id="p8" class="tone-iris">
+                <h2><span class="n">8</span> Contact us</h2>
+                <p class="mt-4">Questions about this policy can be sent through our <a href="{% url 'support' %}" class="font-bold text-primary hover:underline underline-offset-4">Help centre</a>.</p>
+            </section>
+        </article>
+    </div>
+</section>
+{% endblock %}
 
-            </div>
-        </div>
-    </section>
-</main>
+{% block extra_js %}
+<script>
+    (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+        if (!links.length || !('IntersectionObserver' in window)) return;
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                links.forEach(function (l) { l.classList.toggle('is-active', l.getAttribute('href') === '#' + en.target.id); });
+            });
+        }, { rootMargin: '-30% 0px -60% 0px' });
+        document.querySelectorAll('.legal section[id]').forEach(function (s) { io.observe(s); });
+    })();
+</script>
 {% endblock %}

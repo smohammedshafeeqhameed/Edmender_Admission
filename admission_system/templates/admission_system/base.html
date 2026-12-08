@@ -5,9 +5,14 @@
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>{% block title %}AdmissionPro CRE - Partner Portal{% endblock %}</title>
+    <meta name="theme-color" content="#6C4DFF" />
+    <title>{% block title %}Edmender College Admissions{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236C4DFF'/%3E%3Cstop offset='.6' stop-color='%23FF5FA2'/%3E%3Cstop offset='1' stop-color='%23FFB443'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='12' fill='url(%23g)'/%3E%3Cpath d='M12.5 20.5H27.5A7.5 7.5 0 1 0 25.3 26' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='29' cy='11.5' r='2.6' fill='%23FFE27A'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Instrument+Serif:ital@0;1&display=swap"
         rel="stylesheet" />
     <script src="https://unpkg.com/lucide@latest"></script>
     <script id="tailwind-config">
@@ -16,328 +21,822 @@
             theme: {
                 extend: {
                     colors: {
-                        "primary": "#800000",
-                        "secondary": "#FFCC00",
-                        "accent": "#FDB913",
-                        "background-light": "#fafaf9",
-                        "background-dark": "#1c1917",
+                        "primary": "#6C4DFF",
+                        "secondary": "#FFC93C",
+                        "accent": "#FF6A4D",
+                        "ink": "#1B1640",
+                        "paper": "#FFFAF2",
+                        "mint": "#14C79A",
+                        "sky": "#2FB2FF",
+                        "bloom": "#FF5FA2",
+                        "sun": "#FFC93C",
+                        "coral": "#FF6A4D",
+                        "background-light": "#FFFAF2",
+                        "background-dark": "#1B1640",
                     },
                     fontFamily: {
-                        "display": ["Inter", "sans-serif"]
+                        "display": ["'Bricolage Grotesque'", "system-ui", "sans-serif"],
+                        "body": ["'DM Sans'", "system-ui", "sans-serif"],
+                        "serif": ["'Instrument Serif'", "Georgia", "serif"]
                     },
-                    borderRadius: { "DEFAULT": "0.5rem", "lg": "0.75rem", "xl": "1rem", "2xl": "1.5rem", "3xl": "2rem", "full": "9999px" },
+                    borderRadius: { "DEFAULT": "0.625rem", "lg": "0.875rem", "xl": "1.125rem", "2xl": "1.5rem", "3xl": "2rem", "full": "9999px" },
                 },
             },
         }
     </script>
     <style>
+        /* =====================================================================
+           EDMENDER DESIGN SYSTEM
+           Bright, warm and calm: cream paper, violet ink, coral / sunshine /
+           mint accents. Every portal and public page shares these tokens.
+           ===================================================================== */
+        :root {
+            --ink: #1B1640;
+            --ink-2: #4A4570;
+            --ink-3: #8A86A6;
+            --line: rgba(27, 22, 64, 0.08);
+            --line-2: rgba(27, 22, 64, 0.14);
+            --paper: #FFFAF2;
+            --paper-2: #FFF3E2;
+            --card: #FFFFFF;
+            --iris: #6C4DFF;
+            --iris-2: #5434F0;
+            --iris-soft: #EFEBFF;
+            --coral: #FF6A4D;
+            --coral-soft: #FFEDE8;
+            --sun: #FFC93C;
+            --sun-soft: #FFF6D9;
+            --mint: #14C79A;
+            --mint-soft: #DDF8EF;
+            --sky: #2FB2FF;
+            --sky-soft: #E2F4FF;
+            --bloom: #FF5FA2;
+            --bloom-soft: #FFE6F1;
+            --radius: 22px;
+            --shadow-sm: 0 1px 2px rgba(27, 22, 64, .04), 0 2px 8px rgba(27, 22, 64, .04);
+            --shadow-md: 0 2px 4px rgba(27, 22, 64, .04), 0 12px 32px -8px rgba(27, 22, 64, .12);
+            --shadow-lg: 0 4px 10px rgba(27, 22, 64, .05), 0 28px 60px -18px rgba(27, 22, 64, .25);
+            --ease: cubic-bezier(.22, 1, .36, 1);
+            --spring: cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        html { scroll-behavior: smooth; }
+
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'DM Sans', system-ui, sans-serif;
+            background: var(--paper);
+            color: var(--ink);
             -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
         }
 
-        .glass-header {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+        h1, h2, h3, h4, .font-display { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -0.02em; }
+        .font-serif-i { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        ::selection { background: var(--sun); color: var(--ink); }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(27, 22, 64, .14); border-radius: 99px; border: 3px solid var(--paper); }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(108, 77, 255, .45); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        :focus-visible { outline: 3px solid rgba(108, 77, 255, .45); outline-offset: 2px; border-radius: 10px; }
+
+        /* ---------- grain + ambient aurora ---------- */
+        .ed-grain::after {
+            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .35; mix-blend-mode: multiply;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 0 0.25 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        .ed-aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .ed-aurora span { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; animation: ed-drift 22s var(--ease) infinite alternate; }
+        .ed-aurora span:nth-child(1) { width: 46vw; height: 46vw; background: #E4DCFF; top: -18vw; left: -10vw; }
+        .ed-aurora span:nth-child(2) { width: 34vw; height: 34vw; background: #FFE0D6; top: 10vh; right: -12vw; animation-delay: -6s; }
+        .ed-aurora span:nth-child(3) { width: 30vw; height: 30vw; background: #FFF0BF; bottom: -14vw; left: 30vw; animation-delay: -12s; }
+        @keyframes ed-drift { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(4vw, 3vh, 0) scale(1.12); } }
+
+        /* ---------- motion primitives ---------- */
+        .reveal { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: var(--d, 0s); }
+        .reveal.is-in { opacity: 1; transform: none; }
+        @keyframes ed-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 2deg)); } }
+        .ed-float { animation: ed-float 7s ease-in-out infinite; }
+        @keyframes ed-spin { to { transform: rotate(360deg); } }
+        .ed-spin-slow { animation: ed-spin 38s linear infinite; }
+        @keyframes ed-wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+        .ed-wiggle { animation: ed-wiggle 4s ease-in-out infinite; }
+        @keyframes ed-marquee { to { transform: translateX(-50%); } }
+        .ed-marquee-track { display: flex; width: max-content; animation: ed-marquee 36s linear infinite; }
+        .ed-marquee:hover .ed-marquee-track { animation-play-state: paused; }
+        @keyframes ed-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(220%) skewX(-20deg); } }
+        @keyframes ed-pop { 0% { transform: scale(.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes ed-pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(20, 199, 154, .5); } 100% { box-shadow: 0 0 0 10px rgba(20, 199, 154, 0); } }
+        @keyframes ed-blob { 0%, 100% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; } 33% { border-radius: 60% 40% 35% 65% / 55% 62% 38% 45%; } 66% { border-radius: 38% 62% 52% 48% / 62% 35% 65% 38%; } }
+        .ed-blob { animation: ed-blob 14s ease-in-out infinite; }
+        @keyframes ed-dash { to { stroke-dashoffset: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+            .reveal { opacity: 1; transform: none; }
         }
 
-        .dark .glass-header {
-            background: rgba(15, 23, 42, 0.7);
+        /* ---------- gradient text ---------- */
+        .ed-gradient-text {
+            background: linear-gradient(100deg, #6C4DFF 0%, #FF5FA2 45%, #FF8A3D 75%, #FFC93C 100%);
+            background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            animation: ed-hue 8s ease-in-out infinite alternate;
         }
+        @keyframes ed-hue { to { background-position: 100% center; } }
+        .gradient-text { background: linear-gradient(100deg, #6C4DFF, #FF5FA2 55%, #FF8A3D); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .ed-scribble { position: relative; white-space: nowrap; }
+        .ed-scribble svg { position: absolute; left: -4%; bottom: -.18em; width: 108%; height: .45em; overflow: visible; }
+        .ed-scribble path { stroke-dasharray: 600; stroke-dashoffset: 600; animation: ed-dash 1.6s .5s var(--ease) forwards; }
 
-        /* Custom scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
+        /* ---------- surfaces ---------- */
+        .ed-card {
+            background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+            box-shadow: var(--shadow-sm); transition: box-shadow .35s var(--ease), transform .35s var(--ease), border-color .35s var(--ease);
         }
+        .ed-card-hover:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); border-color: rgba(108, 77, 255, .22); }
+        .glass-card { background: rgba(255, 255, 255, .72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .7); }
+        .ed-soft { background: var(--paper-2); border-radius: 16px; }
 
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
+        /* ---------- tones (set --tone / --tone-soft) ---------- */
+        .tone-iris { --tone: var(--iris); --tone-soft: var(--iris-soft); }
+        .tone-coral { --tone: var(--coral); --tone-soft: var(--coral-soft); }
+        .tone-sun { --tone: #E0A100; --tone-soft: var(--sun-soft); }
+        .tone-mint { --tone: #0EA67F; --tone-soft: var(--mint-soft); }
+        .tone-sky { --tone: #128BD6; --tone-soft: var(--sky-soft); }
+        .tone-bloom { --tone: #E43F86; --tone-soft: var(--bloom-soft); }
+        .tone-ink { --tone: var(--ink); --tone-soft: #ECEAF5; }
 
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
+        .ed-icon-tile {
+            width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+            background: var(--tone-soft, var(--iris-soft)); color: var(--tone, var(--iris));
+            transition: transform .4s var(--spring);
         }
+        .ed-card:hover .ed-icon-tile { transform: rotate(-8deg) scale(1.06); }
 
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+        /* ---------- stat tile ---------- */
+        .ed-stat { position: relative; overflow: hidden; padding: 22px 22px 20px; }
+        .ed-stat::before {
+            content: ""; position: absolute; width: 140px; height: 140px; right: -46px; top: -46px; border-radius: 50%;
+            background: var(--tone-soft, var(--iris-soft)); transition: transform .6s var(--ease);
         }
+        .ed-stat:hover::before { transform: scale(1.35); }
+        .ed-stat > * { position: relative; }
+        .ed-stat-value { font-family: 'Bricolage Grotesque', sans-serif; font-size: 2.35rem; line-height: 1; font-weight: 700; letter-spacing: -0.035em; color: var(--ink); font-variant-numeric: tabular-nums; }
+        .ed-stat-label { font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+        .ed-stat-foot { font-size: .75rem; color: var(--ink-3); }
 
-        /* Animation for mobile menu */
-        .mobile-menu-enter {
-            transform: translateX(100%);
+        /* ---------- labels ---------- */
+        .ed-eyebrow {
+            display: inline-flex; align-items: center; gap: 8px; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2);
         }
+        .ed-eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--tone, var(--iris)); transform: rotate(45deg); }
+        .ed-kicker { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+        .ed-muted { color: var(--ink-3); }
+        .ed-sub { color: var(--ink-2); }
 
-        .mobile-menu-enter-active {
-            transform: translateX(0);
-            transition: transform 0.3s ease-out;
+        /* ---------- pills / chips ---------- */
+        .ed-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; white-space: nowrap;
+            font-size: .75rem; font-weight: 700; line-height: 1.25; background: var(--tone-soft, #F1EFF8); color: var(--tone, var(--ink-2));
         }
+        .ed-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+        .ed-pill.no-dot::before { display: none; }
+        .ed-pill.no-dot { padding-left: 10px; }
+        .ed-pill-live::before { animation: ed-pulse-ring 1.6s infinite; }
+        .ed-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; font-size: .75rem; font-weight: 600; background: #F4F2FA; color: var(--ink-2); }
 
-        .mobile-menu-exit {
-            transform: translateX(0);
+        /* ---------- buttons ---------- */
+        .ed-btn {
+            position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            height: 44px; padding: 0 20px; border-radius: 14px; font-weight: 700; font-size: .875rem; white-space: nowrap; cursor: pointer;
+            transition: transform .25s var(--spring), box-shadow .3s var(--ease), background-color .25s, color .25s, border-color .25s;
+            border: 1px solid transparent; text-decoration: none;
         }
+        .ed-btn:active { transform: scale(.97); }
+        .ed-btn:disabled, .ed-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+        .ed-btn-primary { background: linear-gradient(135deg, #7C5CFF 0%, #6C4DFF 50%, #5434F0 100%); color: #fff; box-shadow: 0 8px 22px -8px rgba(108, 77, 255, .7), inset 0 1px 0 rgba(255, 255, 255, .25); }
+        .ed-btn-primary::after { content: ""; position: absolute; top: 0; left: 0; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-120%) skewX(-20deg); }
+        .ed-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -10px rgba(108, 77, 255, .8), inset 0 1px 0 rgba(255, 255, 255, .25); }
+        .ed-btn-primary:hover::after { animation: ed-shine 1.1s var(--ease); }
+        .ed-btn-sunny { background: var(--sun); color: var(--ink); box-shadow: 0 8px 20px -10px rgba(224, 161, 0, .8); }
+        .ed-btn-sunny:hover { transform: translateY(-2px); background: #FFD25E; }
+        .ed-btn-coral { background: var(--coral); color: #fff; box-shadow: 0 8px 20px -10px rgba(255, 106, 77, .8); }
+        .ed-btn-coral:hover { transform: translateY(-2px); background: #FF7C62; }
+        .ed-btn-mint { background: var(--mint); color: #fff; box-shadow: 0 8px 20px -10px rgba(20, 199, 154, .8); }
+        .ed-btn-mint:hover { transform: translateY(-2px); background: #10B78D; }
+        .ed-btn-dark { background: var(--ink); color: #fff; }
+        .ed-btn-dark:hover { transform: translateY(-2px); background: #2A2360; }
+        .ed-btn-ghost { background: #fff; color: var(--ink); border-color: var(--line-2); }
+        .ed-btn-ghost:hover { border-color: var(--iris); color: var(--iris); transform: translateY(-1px); }
+        .ed-btn-soft { background: var(--tone-soft, var(--iris-soft)); color: var(--tone, var(--iris)); }
+        .ed-btn-soft:hover { background: var(--tone, var(--iris)); color: #fff; }
+        .ed-btn-link { height: auto; padding: 0; background: none; color: var(--tone, var(--iris)); border-radius: 6px; }
+        .ed-btn-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+        .ed-btn-sm { height: 34px; padding: 0 12px; border-radius: 10px; font-size: .78rem; gap: 6px; }
+        .ed-btn-lg { height: 56px; padding: 0 28px; border-radius: 18px; font-size: 1rem; }
+        .ed-btn-icon { width: 38px; height: 38px; padding: 0; border-radius: 12px; }
+        .ed-btn-icon.ed-btn-sm { width: 32px; height: 32px; border-radius: 10px; }
 
-        .mobile-menu-exit-active {
-            transform: translateX(100%);
-            transition: transform 0.3s ease-in;
+        /* ---------- forms ---------- */
+        .ed-label { display: block; font-size: .78rem; font-weight: 700; color: var(--ink-2); margin: 0 0 8px 2px; }
+        .ed-input,
+        .ed-form input[type="text"], .ed-form input[type="email"], .ed-form input[type="password"], .ed-form input[type="number"],
+        .ed-form input[type="tel"], .ed-form input[type="date"], .ed-form input[type="search"], .ed-form input[type="url"],
+        .ed-form select, .ed-form textarea {
+            display: block; width: 100%; min-height: 48px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--line-2) !important;
+            background: #fff !important; color: var(--ink) !important; font-weight: 500; font-size: .95rem; box-shadow: none !important;
+            transition: border-color .2s, box-shadow .2s, background-color .2s;
         }
+        .ed-input::placeholder, .ed-form input::placeholder, .ed-form textarea::placeholder { color: #A9A6C0; }
+        .ed-input:hover, .ed-form input:hover, .ed-form select:hover, .ed-form textarea:hover { border-color: rgba(108, 77, 255, .35) !important; }
+        .ed-input:focus, .ed-form input:focus, .ed-form select:focus, .ed-form textarea:focus {
+            outline: none; border-color: var(--iris) !important; box-shadow: 0 0 0 4px rgba(108, 77, 255, .14) !important;
+        }
+        .ed-input-sm, .ed-form .ed-input-sm { min-height: 40px !important; padding-top: 8px !important; padding-bottom: 8px !important; border-radius: 12px !important; font-size: .875rem !important; }
+        .ed-check { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-2); color: var(--iris); cursor: pointer; }
+        .ed-check:focus { box-shadow: 0 0 0 4px rgba(108, 77, 255, .16); }
+        .ed-error { margin-top: 8px; font-size: .78rem; font-weight: 600; color: #E5484D; display: flex; align-items: center; gap: 6px; }
+        .ed-help { margin-top: 8px; font-size: .78rem; color: var(--ink-3); }
 
-        .gradient-text {
-            background: linear-gradient(135deg, #800000 0%, #FFCC00 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
+        /* ---------- tables ---------- */
+        .ed-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+        .ed-table thead th {
+            position: sticky; top: 0; z-index: 1; background: #FBF9FF; padding: 12px 20px; font-size: .7rem; font-weight: 700; letter-spacing: .1em;
+            text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--line); white-space: nowrap;
         }
+        .ed-table tbody td { padding: 16px 20px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: .875rem; color: var(--ink-2); }
+        .ed-table tbody tr { transition: background-color .2s; }
+        .ed-table tbody tr:hover { background: #FDFBFF; }
+        .ed-table tbody tr:last-child td { border-bottom: none; }
+        .ed-table .ed-strong { color: var(--ink); font-weight: 700; }
+        .ed-table-wrap { overflow-x: auto; }
 
-        .glass-card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+        /* ---------- avatar ---------- */
+        .ed-avatar {
+            width: 40px; height: 40px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+            font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; color: #fff; text-transform: uppercase;
+            background: linear-gradient(135deg, var(--a1, #7C5CFF), var(--a2, #FF5FA2));
         }
+        .ed-logo-tile { width: 44px; height: 44px; border-radius: 14px; background: #fff; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; padding: 6px; overflow: hidden; flex-shrink: 0; }
+        .ed-logo-tile img { width: 100%; height: 100%; object-fit: contain; }
 
-        .dark .glass-card {
-            background: rgba(28, 25, 23, 0.6);
-            border: 1px solid rgba(120, 113, 108, 0.1);
+        /* ---------- dialog ---------- */
+        .ed-dialog { border: none; padding: 0; border-radius: 28px; width: min(480px, calc(100vw - 32px)); box-shadow: var(--shadow-lg); background: #fff; color: var(--ink); }
+        .ed-dialog::backdrop { background: rgba(27, 22, 64, .38); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .ed-dialog[open] { animation: ed-dialog-in .45s var(--spring); }
+        @keyframes ed-dialog-in { from { transform: translateY(24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+        .modal::backdrop { background: rgba(27, 22, 64, .38); backdrop-filter: blur(8px); }
+
+        /* ---------- breadcrumbs ---------- */
+        .ed-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: var(--ink-3); }
+        .ed-crumbs a { color: var(--ink-3); transition: color .2s; }
+        .ed-crumbs a:hover { color: var(--iris); }
+        .ed-crumbs .sep { opacity: .5; }
+        .ed-crumbs .here { color: var(--ink); }
+
+        /* ---------- page head (portals) ---------- */
+        .ed-head { position: relative; overflow: hidden; border-radius: 30px; padding: 30px 30px 28px; background: #fff; border: 1px solid var(--line); }
+        .ed-head-art { position: absolute; pointer-events: none; right: -40px; top: -60px; width: 340px; height: 340px; opacity: .9; }
+        .ed-head > .ed-head-body { position: relative; z-index: 1; }
+        .ed-title { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(1.75rem, 1.2rem + 2vw, 2.6rem); line-height: 1.05; letter-spacing: -0.035em; color: var(--ink); }
+
+        /* ---------- empty state ---------- */
+        .ed-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 56px 20px; }
+        .ed-empty-art { width: 92px; height: 92px; position: relative; display: grid; place-items: center; }
+        .ed-empty-art::before { content: ""; position: absolute; inset: 0; background: var(--tone-soft, var(--iris-soft)); animation: ed-blob 10s ease-in-out infinite; }
+        .ed-empty-art > * { position: relative; color: var(--tone, var(--iris)); }
+
+        /* ---------- toasts ---------- */
+        .ed-toasts { position: fixed; z-index: 300; top: 18px; right: 18px; display: flex; flex-direction: column; gap: 10px; width: min(400px, calc(100vw - 36px)); }
+        .ed-toast { position: relative; overflow: hidden; display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 16px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-lg); animation: ed-toast-in .6s var(--spring) both; }
+        .ed-toast.is-out { animation: ed-toast-out .35s var(--ease) forwards; }
+        .ed-toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--tone); animation: ed-toast-bar 7s linear forwards; }
+        @keyframes ed-toast-in { from { transform: translateX(30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes ed-toast-out { to { transform: translateX(30px); opacity: 0; } }
+        @keyframes ed-toast-bar { from { width: 100%; } to { width: 0; } }
+
+        /* ---------- marketing nav ---------- */
+        .ed-nav-shell { position: sticky; top: 14px; z-index: 100; padding: 0 16px; }
+        .ed-nav { max-width: 1180px; margin: 0 auto; height: 64px; padding: 0 10px 0 16px; display: flex; align-items: center; justify-content: space-between; border-radius: 22px; background: rgba(255, 255, 255, .78); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 10px 30px -14px rgba(27, 22, 64, .22); transition: box-shadow .3s; }
+        .ed-nav-link { position: relative; padding: 8px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600; color: var(--ink-2); transition: color .2s, background-color .2s; }
+        .ed-nav-link:hover { color: var(--ink); background: rgba(108, 77, 255, .07); }
+        .ed-nav-link.is-active { color: var(--iris); }
+        .ed-nav-link.is-active::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--coral); }
+
+        /* ---------- app shell (portals) ---------- */
+        .ed-app { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; position: relative; z-index: 2; }
+        .ed-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 18px 14px; background: rgba(255, 255, 255, .7); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-right: 1px solid var(--line); }
+        .ed-side-group { margin-top: 18px; }
+        .ed-side-label { padding: 0 12px 8px; font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+        .ed-side-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; font-size: .9rem; font-weight: 600; color: var(--ink-2); transition: background-color .2s, color .2s, transform .25s var(--spring); }
+        .ed-side-link .ed-side-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #F4F2FA; color: var(--ink-2); transition: inherit; }
+        .ed-side-link:hover { background: rgba(108, 77, 255, .06); color: var(--ink); transform: translateX(2px); }
+        .ed-side-link.is-active { background: var(--ink); color: #fff; box-shadow: 0 10px 24px -12px rgba(27, 22, 64, .6); }
+        .ed-side-link.is-active .ed-side-ico { background: linear-gradient(135deg, #7C5CFF, #FF5FA2); color: #fff; }
+        .ed-topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 14px 28px; background: rgba(255, 250, 242, .8); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+        .ed-main { padding: 28px 28px 56px; max-width: 1360px; width: 100%; margin: 0 auto; }
+        @media (max-width: 1023px) {
+            .ed-app { grid-template-columns: minmax(0, 1fr); }
+            .ed-side { position: fixed; z-index: 220; left: 0; top: 0; width: 290px; background: #fff; transform: translateX(-105%); transition: transform .45s var(--ease); box-shadow: var(--shadow-lg); }
+            .ed-side.is-open { transform: none; }
+            .ed-topbar { padding: 12px 16px; }
+            .ed-main { padding: 20px 16px 48px; }
         }
+        .ed-scrim { position: fixed; inset: 0; z-index: 210; background: rgba(27, 22, 64, .35); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+        .ed-scrim.is-open { opacity: 1; pointer-events: auto; }
+
+        /* ---------- section rhythm (portals) ---------- */
+        .ed-stack > * + * { margin-top: 22px; }
+        .ed-section-title { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--ink); }
+        .ed-section-sub { font-size: .85rem; color: var(--ink-3); margin-top: 2px; }
+        .ed-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+
+        /* ---------- progress bar ---------- */
+        .ed-meter { height: 8px; border-radius: 99px; background: #F1EEF9; overflow: hidden; }
+        .ed-meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--tone, var(--iris)), var(--tone-2, #FF5FA2)); transform-origin: left; animation: ed-grow 1.4s var(--ease) both; }
+        @keyframes ed-grow { from { transform: scaleX(0); } }
+
+        /* ---------- footer ---------- */
+        .ed-footer-word { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.06em; line-height: .8; font-size: clamp(4.5rem, 19vw, 17rem); background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .08)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; user-select: none; }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
 
-<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display">
-    <div class="relative flex min-h-screen flex-col">
-        <!-- Navigation -->
-        <header class="sticky top-0 z-[100] w-full border-b border-slate-200/60 dark:border-slate-800/60 glass-header">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex h-16 items-center justify-between">
-                    <!-- Logo -->
-                    <div class="flex items-center gap-2">
-                        <a href="{% url 'home' %}" class="flex items-center gap-2 group">
-                            <div
-                                class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform">
-                                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                            </div>
-                            <span class="text-xl font-bold tracking-tight">AdmissionPro <span
-                                    class="text-primary italic">CRE</span></span>
-                        </a>
-                    </div>
+<body class="font-body ed-grain">
 
-                    <!-- Desktop Navigation -->
-                    {% if not is_dashboard %}
-                    <nav class="hidden md:flex items-center gap-10">
-                        <a class="text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-white transition-colors"
-                            href="{% url 'how_it_works' %}">
-                            How it Works
-                        </a>
-                        <a class="text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-white transition-colors"
-                            href="{% url 'benefits' %}">
-                            Benefits
-                        </a>
-                        <a class="text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-white transition-colors"
-                            href="{% url 'support' %}">
-                            Support
-                        </a>
-                    </nav>
-                    {% endif %}
-
-                    <!-- Right Sector -->
-                    <div class="flex items-center gap-4">
-                        <div class="hidden md:flex items-center gap-3">
-                            {% if user.is_authenticated %}
-                            {% if user.cre_profile.executive_profile %}
-                            <a href="{% url 'executive_dashboard' %}"
-                                class="text-sm font-bold h-10 px-4 flex items-center gap-1.5 rounded-xl text-[#1c1917] shadow-md shadow-amber-900/20 hover:brightness-105 transition-all"
-                                style="background: linear-gradient(135deg, #FFCC00 0%, #FDB913 55%, #D4941F 100%);">
-                                <i data-lucide="crown" class="w-4 h-4"></i> Executive
-                            </a>
-                            {% endif %}
-                            {% if user.is_superuser %}
-                            <a href="{% url 'admin_dashboard' %}"
-                                class="text-sm font-bold h-10 px-4 flex items-center rounded-xl bg-orange-100 text-orange-700 hover:bg-orange-200 transition-all">
-                                Admin
-                            </a>
-                            {% endif %}
-                            <a href="{% url 'cre_dashboard' %}"
-                                class="text-sm font-bold h-10 px-4 flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
-                                <i data-lucide="layout-dashboard" class="w-4 h-4 mr-2"></i> Dashboard
-                            </a>
-                            <form action="{% url 'logout' %}" method="post" class="inline">
-                                {% csrf_token %}
-                                <button type="submit"
-                                    class="h-10 w-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-red-50 hover:text-red-600 transition-all">
-                                    <i data-lucide="log-out" class="w-5 h-5"></i>
-                                </button>
-                            </form>
-                            {% else %}
-                            <a href="{% url 'login' %}"
-                                class="text-sm font-bold h-10 px-6 flex items-center rounded-xl text-slate-600 dark:text-slate-400 hover:text-primary transition-all">
-                                Login
-                            </a>
-                            <a href="{% url 'register_cre' %}"
-                                class="text-sm font-bold h-10 px-6 flex items-center rounded-xl bg-primary text-white shadow-lg shadow-primary/20 hover:opacity-90 transition-all">
-                                Join Network
-                            </a>
-                            {% endif %}
-                        </div>
-
-                        <!-- Mobile Menu Button -->
-                        <button onclick="toggleMobileMenu()"
-                            class="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                            <i data-lucide="menu" id="menu-icon" class="w-6 h-6"></i>
-                        </button>
-                    </div>
-                </div>
+    <!-- ===================== TOASTS (Django messages) ===================== -->
+    {% if messages %}
+    <div class="ed-toasts" role="region" aria-label="Notifications">
+        {% for message in messages %}
+        <div class="ed-toast {% if message.tags == 'error' %}tone-coral{% elif message.tags == 'warning' %}tone-sun{% elif message.tags == 'info' %}tone-sky{% else %}tone-mint{% endif %}"
+            role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" data-toast
+            {% if message.tags != 'error' %}data-autoclose{% endif %}>
+            <span class="ed-icon-tile" style="width:36px;height:36px;border-radius:12px;">
+                <i data-lucide="{% if message.tags == 'error' %}alert-triangle{% elif message.tags == 'warning' %}alert-circle{% elif message.tags == 'info' %}info{% else %}party-popper{% endif %}" class="w-4 h-4"></i>
+            </span>
+            <div class="flex-1 min-w-0 pt-0.5">
+                <p class="text-[13px] font-bold" style="color:var(--ink)">{% if message.tags == 'error' %}Heads up{% elif message.tags == 'warning' %}Just so you know{% elif message.tags == 'info' %}Note{% else %}All done{% endif %}</p>
+                <p class="text-sm ed-sub leading-snug mt-0.5">{{ message }}</p>
             </div>
-
-            <!-- Mobile Menu -->
-            <div id="mobile-menu"
-                class="hidden md:hidden fixed inset-0 z-[200] bg-white dark:bg-background-dark pt-20 px-6 animate-in slide-in-from-right duration-300">
-                <button onclick="toggleMobileMenu()"
-                    class="absolute top-4 right-4 w-12 h-12 flex items-center justify-center">
-                    <i data-lucide="x" class="w-8 h-8"></i>
-                </button>
-                <div class="flex flex-col gap-8">
-                    <nav class="flex flex-col gap-6">
-                        <a class="text-2xl font-black text-slate-900 dark:text-white" href="{% url 'home' %}"
-                            onclick="toggleMobileMenu()">Home</a>
-                        {% if not is_dashboard %}
-                        <a class="text-2xl font-black text-slate-900 dark:text-white" href="{% url 'how_it_works' %}"
-                            onclick="toggleMobileMenu()">How it Works</a>
-                        <a class="text-2xl font-black text-slate-900 dark:text-white" href="{% url 'benefits' %}"
-                            onclick="toggleMobileMenu()">Benefits</a>
-                        <a class="text-2xl font-black text-slate-900 dark:text-white" href="{% url 'support' %}"
-                            onclick="toggleMobileMenu()">Support</a>
-                        {% endif %}
-                    </nav>
-
-                    <div class="pt-8 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-4">
-                        {% if user.is_authenticated %}
-                        {% if user.cre_profile.executive_profile %}
-                        <a href="{% url 'executive_dashboard' %}"
-                            class="h-14 w-full rounded-2xl text-[#1c1917] flex items-center justify-center gap-2 text-lg font-bold shadow-xl shadow-amber-900/20"
-                            style="background: linear-gradient(135deg, #FFCC00 0%, #FDB913 55%, #D4941F 100%);">
-                            <i data-lucide="crown" class="w-5 h-5"></i> Executive Portal
-                        </a>
-                        {% endif %}
-                        <a href="{% url 'cre_dashboard' %}"
-                            class="h-14 w-full rounded-2xl bg-primary text-white flex items-center justify-center text-lg font-bold shadow-xl shadow-primary/20">
-                            Go to Dashboard
-                        </a>
-                        <form action="{% url 'logout' %}" method="post" class="w-full">
-                            {% csrf_token %}
-                            <button type="submit"
-                                class="h-14 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white flex items-center justify-center text-lg font-bold">
-                                Logout
-                            </button>
-                        </form>
-                        {% else %}
-                        <a href="{% url 'login' %}"
-                            class="h-14 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white flex items-center justify-center text-lg font-bold">
-                            Partner Login
-                        </a>
-                        <a href="{% url 'register_cre' %}"
-                            class="h-14 w-full rounded-2xl bg-primary text-white flex items-center justify-center text-lg font-bold shadow-xl shadow-primary/20">
-                            Join Associate Network
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        {% if messages and not is_executive %}
-        <!-- Suppressed on Executive-portal pages (is_executive) - those render
-             their own dark-themed message banner matching the command-center
-             palette instead of this light one, so a message isn't shown twice
-             in two clashing styles. -->
-        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-6">
-            {% for message in messages %}
-            <div
-                class="flex items-center gap-3 p-4 rounded-2xl border {% if message.tags == 'error' %}bg-red-50 text-red-700 border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30{% else %}bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/30{% endif %} shadow-sm">
-                <i data-lucide="{% if message.tags == 'error' %}alert-circle{% else %}check-circle{% endif %}"
-                    class="w-5 h-5"></i>
-                <span class="text-sm font-bold">{{ message }}</span>
-            </div>
-            {% endfor %}
+            <button type="button" class="ed-btn ed-btn-icon ed-btn-sm" style="background:transparent;color:var(--ink-3)" data-toast-close aria-label="Dismiss notification">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            {% if message.tags != 'error' %}<span class="ed-toast-bar"></span>{% endif %}
         </div>
-        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% with url_name=request.resolver_match.url_name %}
+    {% if is_dashboard or url_name == 'admin_staff_users' or url_name == 'admin_staff_user_add' %}
+    {# ============================================================== #}
+    {#                       PORTAL SHELL (open)                       #}
+    {# ============================================================== #}
+    <div class="ed-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="ed-scrim" id="ed-scrim" onclick="edToggleSide(false)"></div>
+    <div class="ed-app">
+        <aside class="ed-side" id="ed-side" aria-label="Portal navigation">
+            <a href="{% url 'home' %}" class="flex items-center gap-3 px-2 py-1.5 group">
+                <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true" class="transition-transform duration-500 group-hover:rotate-[-8deg]">
+                    <defs><linearGradient id="edLogoSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6C4DFF"/><stop offset=".6" stop-color="#FF5FA2"/><stop offset="1" stop-color="#FFB443"/></linearGradient></defs>
+                    <rect width="40" height="40" rx="12" fill="url(#edLogoSide)"/>
+                    <path d="M12.5 20.5H27.5A7.5 7.5 0 1 0 25.3 26" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+                    <circle cx="29" cy="11.5" r="2.6" fill="#FFE27A"/>
+                </svg>
+                <span class="leading-none">
+                    <span class="block font-display text-[19px] font-bold tracking-tight">edmender</span>
+                    <span class="block text-[10.5px] font-semibold tracking-[0.16em] uppercase ed-muted mt-1">College Admissions</span>
+                </span>
+            </a>
+
+            <nav class="flex-1 overflow-y-auto scrollbar-hide mt-2 -mx-1 px-1">
+                {% if user.is_superuser %}
+                <div class="ed-side-group">
+                    <div class="ed-side-label">Admin HQ</div>
+                    <a href="{% url 'admin_dashboard' %}" class="ed-side-link {% if url_name == 'admin_dashboard' or url_name == 'admin_cre_detail' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="orbit" class="w-4 h-4"></i></span> Mission control
+                    </a>
+                    <a href="{% url 'admin_college_list' %}" class="ed-side-link {% if url_name == 'admin_college_list' or url_name == 'admin_college_detail' or url_name == 'admin_course_student_list' or url_name == 'admin_student_detail' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="landmark" class="w-4 h-4"></i></span> Institutions
+                    </a>
+                    <a href="{% url 'admin_staff_users' %}" class="ed-side-link {% if url_name == 'admin_staff_users' or url_name == 'admin_staff_user_add' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="contact" class="w-4 h-4"></i></span> Team &amp; roles
+                    </a>
+                    <a href="{% url 'cre_dashboard' %}" class="ed-side-link {% if url_name == 'cre_dashboard' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="sparkles" class="w-4 h-4"></i></span> Partner studio
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if user.cre_profile.executive_profile %}
+                <div class="ed-side-group">
+                    <div class="ed-side-label">Executive suite</div>
+                    <a href="{% url 'executive_dashboard' %}" class="ed-side-link {% if url_name == 'executive_dashboard' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="crown" class="w-4 h-4"></i></span> Overview
+                    </a>
+                    <a href="{% url 'executive_commission_dashboard' %}" class="ed-side-link {% if url_name == 'executive_commission_dashboard' or url_name == 'executive_commission_cre_detail' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="gem" class="w-4 h-4"></i></span> Commission board
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if user.finance_profile %}
+                <div class="ed-side-group">
+                    <div class="ed-side-label">Finance desk</div>
+                    <a href="{% url 'finance_dashboard' %}" class="ed-side-link {% if url_name == 'finance_dashboard' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="wallet" class="w-4 h-4"></i></span> Fee verification
+                    </a>
+                    <a href="{% url 'finance_commission_dashboard' %}" class="ed-side-link {% if url_name == 'finance_commission_dashboard' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="hand-coins" class="w-4 h-4"></i></span> Commissions
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if user.campus_manager_profile %}
+                <div class="ed-side-group">
+                    <div class="ed-side-label">Campus desk</div>
+                    <a href="{% url 'campus_manager_dashboard' %}" class="ed-side-link {% if url_name == 'campus_manager_dashboard' or url_name == 'campus_manager_course_student_list' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="school" class="w-4 h-4"></i></span> Campus overview
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if not user.is_superuser and not user.cre_profile.executive_profile and not user.finance_profile and not user.campus_manager_profile %}
+                <div class="ed-side-group">
+                    <div class="ed-side-label">Partner studio</div>
+                    <a href="{% url 'cre_dashboard' %}" class="ed-side-link {% if url_name == 'cre_dashboard' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="sparkles" class="w-4 h-4"></i></span> My studio
+                    </a>
+                </div>
+                {% endif %}
+
+                <div class="ed-side-group">
+                    <div class="ed-side-label">Help</div>
+                    <a href="{% url 'support' %}" class="ed-side-link">
+                        <span class="ed-side-ico"><i data-lucide="life-buoy" class="w-4 h-4"></i></span> Help centre
+                    </a>
+                    <a href="{% url 'home' %}" class="ed-side-link">
+                        <span class="ed-side-ico"><i data-lucide="globe" class="w-4 h-4"></i></span> Public site
+                    </a>
+                </div>
+            </nav>
+
+            <!-- Mindful card -->
+            <div class="relative overflow-hidden rounded-[22px] p-4 mt-4 text-white" style="background: radial-gradient(120% 120% at 0% 0%, #7C5CFF 0%, #5434F0 45%, #1B1640 100%);">
+                <svg class="absolute -right-6 -bottom-8 w-28 h-28 ed-spin-slow opacity-60" viewBox="0 0 100 100" aria-hidden="true">
+                    <g fill="none" stroke="#FFC93C" stroke-width="1.5"><circle cx="50" cy="50" r="40" stroke-dasharray="4 7"/><circle cx="50" cy="50" r="26" stroke="#FF5FA2" stroke-dasharray="2 6"/></g>
+                    <circle cx="50" cy="10" r="4" fill="#FFC93C"/><circle cx="76" cy="50" r="3" fill="#FF5FA2"/>
+                </svg>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-white/60">Daily breath</p>
+                <p class="font-serif-i text-[19px] leading-snug mt-1.5 relative" id="ed-quote">Every application is a person's next chapter.</p>
+            </div>
+
+            <div class="mt-3 flex items-center gap-3 p-2 rounded-2xl" style="background:#F6F4FB">
+                <span class="ed-avatar" style="width:36px;height:36px;border-radius:12px;font-size:14px">{{ user.username|make_list|first|upper }}</span>
+                <div class="min-w-0 flex-1 leading-tight">
+                    <p class="text-sm font-bold truncate">{{ user.get_full_name|default:user.username }}</p>
+                    <p class="text-[11px] ed-muted truncate">
+                        {% if user.is_superuser %}Administrator{% elif user.cre_profile.executive_profile %}Executive{% elif user.finance_profile %}Finance{% elif user.campus_manager_profile %}Campus manager{% else %}Admission partner{% endif %}
+                    </p>
+                </div>
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="ed-btn ed-btn-icon ed-btn-sm" style="background:#fff;color:var(--ink-2)" title="Sign out" aria-label="Sign out">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="min-w-0 flex flex-col">
+            <header class="ed-topbar">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" class="ed-btn ed-btn-ghost ed-btn-icon lg:hidden" onclick="edToggleSide(true)" aria-label="Open navigation">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-[0.14em] ed-muted" id="ed-greeting">Hello</p>
+                        <p class="font-display font-bold text-[17px] leading-tight truncate">{{ user.first_name|default:user.username }} <span class="ed-wiggle inline-block origin-bottom">👋</span></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    {% if is_dashboard %}{% include 'admission_system/_academic_year_filter.html' %}{% endif %}
+                </div>
+            </header>
+            <main class="ed-main flex-1">
+    {% else %}
+    {# ============================================================== #}
+    {#                       PUBLIC SHELL (open)                       #}
+    {# ============================================================== #}
+    <div class="ed-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="relative z-[2] flex min-h-screen flex-col">
+        <div class="ed-nav-shell">
+            <nav class="ed-nav" aria-label="Main">
+                <a href="{% url 'home' %}" class="flex items-center gap-2.5 group" aria-label="Edmender College Admissions home">
+                    <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true" class="transition-transform duration-500 group-hover:rotate-[-10deg] group-hover:scale-105">
+                        <defs><linearGradient id="edLogoTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6C4DFF"/><stop offset=".6" stop-color="#FF5FA2"/><stop offset="1" stop-color="#FFB443"/></linearGradient></defs>
+                        <rect width="40" height="40" rx="12" fill="url(#edLogoTop)"/>
+                        <path d="M12.5 20.5H27.5A7.5 7.5 0 1 0 25.3 26" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+                        <circle cx="29" cy="11.5" r="2.6" fill="#FFE27A"/>
+                    </svg>
+                    <span class="leading-none">
+                        <span class="block font-display text-[19px] font-bold tracking-tight">edmender</span>
+                        <span class="hidden sm:block text-[10px] font-semibold tracking-[0.18em] uppercase ed-muted mt-0.5">College Admissions</span>
+                    </span>
+                </a>
+
+                <div class="hidden md:flex items-center gap-1">
+                    <a class="ed-nav-link {% if url_name == 'home' %}is-active{% endif %}" href="{% url 'home' %}">Home</a>
+                    <a class="ed-nav-link {% if url_name == 'how_it_works' %}is-active{% endif %}" href="{% url 'how_it_works' %}">The journey</a>
+                    <a class="ed-nav-link {% if url_name == 'benefits' %}is-active{% endif %}" href="{% url 'benefits' %}">Why Edmender</a>
+                    <a class="ed-nav-link {% if url_name == 'support' %}is-active{% endif %}" href="{% url 'support' %}">Help</a>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    {% if user.is_authenticated %}
+                    {% if user.cre_profile.executive_profile %}
+                    <a href="{% url 'executive_dashboard' %}" class="hidden md:inline-flex ed-btn ed-btn-sunny ed-btn-sm"><i data-lucide="crown" class="w-4 h-4"></i> Executive</a>
+                    {% endif %}
+                    {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}" class="hidden md:inline-flex ed-btn ed-btn-ghost ed-btn-sm"><i data-lucide="orbit" class="w-4 h-4"></i> Admin HQ</a>
+                    {% endif %}
+                    <a href="{% url 'cre_dashboard' %}" class="hidden md:inline-flex ed-btn ed-btn-primary ed-btn-sm"><i data-lucide="layout-grid" class="w-4 h-4"></i> Open portal</a>
+                    <form action="{% url 'logout' %}" method="post" class="hidden md:block">
+                        {% csrf_token %}
+                        <button type="submit" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Sign out" aria-label="Sign out"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+                    </form>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="hidden md:inline-flex ed-nav-link">Sign in</a>
+                    <a href="{% url 'register_cre' %}" class="hidden md:inline-flex ed-btn ed-btn-primary ed-btn-sm">Become a partner <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+                    {% endif %}
+                    <button type="button" onclick="toggleMobileMenu()" class="md:hidden ed-btn ed-btn-ghost ed-btn-icon" aria-label="Open menu" aria-controls="mobile-menu">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Mobile sheet -->
+        <div id="mobile-menu" class="hidden fixed inset-0 z-[200] md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <div class="absolute inset-0 bg-[rgba(27,22,64,.35)] backdrop-blur-sm" onclick="toggleMobileMenu()"></div>
+            <div class="absolute inset-x-3 top-3 rounded-[28px] bg-white p-5 shadow-2xl" style="animation: ed-pop .4s var(--spring)">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="font-display text-lg font-bold">Menu</span>
+                    <button type="button" onclick="toggleMobileMenu()" class="ed-btn ed-btn-ghost ed-btn-icon" aria-label="Close menu"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="{% url 'home' %}" class="tone-iris ed-soft p-4 flex flex-col gap-3" onclick="toggleMobileMenu()"><span class="ed-icon-tile"><i data-lucide="home" class="w-5 h-5"></i></span><span class="font-bold">Home</span></a>
+                    <a href="{% url 'how_it_works' %}" class="tone-coral ed-soft p-4 flex flex-col gap-3" onclick="toggleMobileMenu()"><span class="ed-icon-tile"><i data-lucide="route" class="w-5 h-5"></i></span><span class="font-bold">The journey</span></a>
+                    <a href="{% url 'benefits' %}" class="tone-sun ed-soft p-4 flex flex-col gap-3" onclick="toggleMobileMenu()"><span class="ed-icon-tile"><i data-lucide="sparkles" class="w-5 h-5"></i></span><span class="font-bold">Why Edmender</span></a>
+                    <a href="{% url 'support' %}" class="tone-mint ed-soft p-4 flex flex-col gap-3" onclick="toggleMobileMenu()"><span class="ed-icon-tile"><i data-lucide="life-buoy" class="w-5 h-5"></i></span><span class="font-bold">Help</span></a>
+                </div>
+                <div class="mt-4 flex flex-col gap-2">
+                    {% if user.is_authenticated %}
+                    {% if user.cre_profile.executive_profile %}
+                    <a href="{% url 'executive_dashboard' %}" class="ed-btn ed-btn-sunny ed-btn-lg w-full"><i data-lucide="crown" class="w-5 h-5"></i> Executive suite</a>
+                    {% endif %}
+                    {% if user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}" class="ed-btn ed-btn-ghost ed-btn-lg w-full"><i data-lucide="orbit" class="w-5 h-5"></i> Admin HQ</a>
+                    {% endif %}
+                    <a href="{% url 'cre_dashboard' %}" class="ed-btn ed-btn-primary ed-btn-lg w-full">Open portal</a>
+                    <form action="{% url 'logout' %}" method="post" class="w-full">
+                        {% csrf_token %}
+                        <button type="submit" class="ed-btn ed-btn-ghost ed-btn-lg w-full">Sign out</button>
+                    </form>
+                    {% else %}
+                    <a href="{% url 'register_cre' %}" class="ed-btn ed-btn-primary ed-btn-lg w-full">Become a partner</a>
+                    <a href="{% url 'login' %}" class="ed-btn ed-btn-ghost ed-btn-lg w-full">Sign in</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
 
         <main class="flex-1">
-            {% if is_dashboard %}{% include 'admission_system/_academic_year_filter.html' %}{% endif %}
-            {% block content %}{% endblock %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    {% if is_dashboard or url_name == 'admin_staff_users' or url_name == 'admin_staff_user_add' %}
+    {# ---------------------- PORTAL SHELL (close) --------------------- #}
+            </main>
+            <footer class="px-7 pb-6 text-xs ed-muted flex flex-wrap gap-x-5 gap-y-2 justify-between">
+                <span>© {% now "Y" %} Edmender College Admissions</span>
+                <span class="flex gap-4">
+                    <a class="hover:text-[color:var(--iris)]" href="{% url 'privacy_policy' %}">Privacy</a>
+                    <a class="hover:text-[color:var(--iris)]" href="{% url 'terms_of_service' %}">Terms</a>
+                    <a class="hover:text-[color:var(--iris)]" href="{% url 'support' %}">Help</a>
+                </span>
+            </footer>
+        </div>
+    </div>
+    {% else %}
+    {# ---------------------- PUBLIC SHELL (close) --------------------- #}
         </main>
 
         <!-- Footer -->
-        <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pt-16 pb-8">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-12">
-                    <div class="col-span-2 lg:col-span-2">
-                        <div class="flex items-center gap-2 mb-6">
-                            <span class="text-xl font-bold tracking-tight">AdmissionPro <span
-                                    class="text-primary">CRE</span></span>
+        <footer class="relative mt-24 overflow-hidden text-white" style="background: var(--ink);">
+            <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+                <div class="absolute -top-40 -left-20 w-[520px] h-[520px] rounded-full opacity-40 blur-3xl" style="background:#6C4DFF"></div>
+                <div class="absolute top-10 right-[-120px] w-[420px] h-[420px] rounded-full opacity-25 blur-3xl" style="background:#FF5FA2"></div>
+                <svg class="absolute right-10 top-12 w-24 h-24 ed-spin-slow opacity-70" viewBox="0 0 100 100"><path d="M50 4 L58 42 L96 50 L58 58 L50 96 L42 58 L4 50 L42 42 Z" fill="#FFC93C"/></svg>
+            </div>
+            <div class="relative max-w-[1180px] mx-auto px-6 pt-20">
+                <div class="grid gap-12 md:grid-cols-12">
+                    <div class="md:col-span-5">
+                        <p class="font-serif-i text-3xl md:text-4xl leading-tight text-white/95">Guiding students into the right campus &mdash; <span class="text-[#FFC93C]">one honest conversation</span> at a time.</p>
+                        <div class="mt-8 flex flex-wrap gap-3">
+                            {% if user.is_authenticated %}
+                            <a href="{% url 'cre_dashboard' %}" class="ed-btn ed-btn-sunny">Open portal <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+                            {% else %}
+                            <a href="{% url 'register_cre' %}" class="ed-btn ed-btn-sunny">Become a partner <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+                            <a href="{% url 'login' %}" class="ed-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.16)">Sign in</a>
+                            {% endif %}
                         </div>
-                        <p class="text-slate-500 text-sm max-w-xs leading-relaxed">
-                            Leading global platform for student recruitment and admission management. Empowering
-                            executives with technology-driven solutions.
-                        </p>
                     </div>
-                    <div>
-                        <h5 class="font-bold text-sm mb-4 uppercase tracking-wider text-slate-900 dark:text-white">
-                            Platform</h5>
-                        <ul class="space-y-2 text-sm text-slate-500">
-                            <li><a class="hover:text-primary transition-colors" href="{% url 'how_it_works' %}">How it Works</a></li>
-                            <li><a class="hover:text-primary transition-colors" href="#">Feature List</a></li>
-                            <li><a class="hover:text-primary transition-colors" href="#">Pricing</a></li>
+                    <div class="md:col-span-2 md:col-start-7">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-white/40 mb-4">Explore</p>
+                        <ul class="space-y-2.5 text-[15px] text-white/75">
+                            <li><a class="hover:text-white transition-colors" href="{% url 'how_it_works' %}">The journey</a></li>
+                            <li><a class="hover:text-white transition-colors" href="{% url 'benefits' %}">Why Edmender</a></li>
+                            <li><a class="hover:text-white transition-colors" href="{% url 'register_cre' %}">Partner programme</a></li>
                         </ul>
                     </div>
-                    <div>
-                        <h5 class="font-bold text-sm mb-4 uppercase tracking-wider text-slate-900 dark:text-white">
-                            Resources</h5>
-                        <ul class="space-y-2 text-sm text-slate-500">
-                            <li><a class="hover:text-primary transition-colors" href="{% url 'support' %}">Support Center</a></li>
-                            <li><a class="hover:text-primary transition-colors" href="#">CRE Guidebook</a></li>
-                            <li><a class="hover:text-primary transition-colors" href="{% url 'terms_of_service' %}">Terms of Service</a></li>
+                    <div class="md:col-span-2">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-white/40 mb-4">Care</p>
+                        <ul class="space-y-2.5 text-[15px] text-white/75">
+                            <li><a class="hover:text-white transition-colors" href="{% url 'support' %}">Help centre</a></li>
+                            <li><a class="hover:text-white transition-colors" href="{% url 'terms_of_service' %}">Terms of use</a></li>
+                            <li><a class="hover:text-white transition-colors" href="{% url 'privacy_policy' %}">Privacy promise</a></li>
                         </ul>
                     </div>
-                    <div>
-                        <h5 class="font-bold text-sm mb-4 uppercase tracking-wider text-slate-900 dark:text-white">
-                            Contact</h5>
-                        <ul class="space-y-2 text-sm text-slate-500">
-                            <li><a class="hover:text-primary transition-colors" href="#">support@admissionpro.com</a>
-                            </li>
-                            <li><a class="hover:text-primary transition-colors" href="#">+91 999 000 1111</a></li>
+                    <div class="md:col-span-2">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-white/40 mb-4">Say hello</p>
+                        <ul class="space-y-2.5 text-[15px] text-white/75">
+                            <li><a class="hover:text-white transition-colors break-all" href="mailto:admissions@edmender.com">admissions@edmender.com</a></li>
+                            <li><a class="hover:text-white transition-colors" href="tel:+919990001111">+91 999 000 1111</a></li>
+                            <li class="text-white/50">Mon &ndash; Sat · 9am to 7pm IST</li>
                         </ul>
                     </div>
                 </div>
-                <div
-                    class="pt-8 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 text-slate-400 text-xs font-medium">
-                    <p>© 2026 AdmissionPro CRE. All rights reserved.</p>
-                    <div class="flex gap-6">
-                        <a class="hover:text-primary transition-colors" href="{% url 'privacy_policy' %}">Privacy Policy</a>
-                        <a class="hover:text-primary transition-colors" href="#">Cookie Policy</a>
-                        <a class="hover:text-primary transition-colors" href="#">Accessibility</a>
+                <div class="mt-16 ed-footer-word text-center" aria-hidden="true">edmender</div>
+                <div class="py-6 border-t border-white/10 flex flex-col md:flex-row gap-3 justify-between text-xs text-white/45">
+                    <p>© {% now "Y" %} Edmender College Admissions. Made with care in Kerala.</p>
+                    <div class="flex gap-5">
+                        <a class="hover:text-white" href="{% url 'privacy_policy' %}">Privacy</a>
+                        <a class="hover:text-white" href="{% url 'terms_of_service' %}">Terms</a>
+                        <a class="hover:text-white" href="{% url 'support' %}">Accessibility</a>
                     </div>
                 </div>
             </div>
         </footer>
     </div>
+    {% endif %}
+    {% endwith %}
+
     <script>
-        // Initialize Lucide icons
         lucide.createIcons();
 
-        // Mobile menu toggle logic
+        /* ---- mobile menu (public) ---- */
         function toggleMobileMenu() {
-            const menu = document.getElementById('mobile-menu');
-            const isHidden = menu.classList.contains('hidden');
+            var menu = document.getElementById('mobile-menu');
+            if (!menu) return;
+            var hidden = menu.classList.toggle('hidden');
+            document.body.style.overflow = hidden ? '' : 'hidden';
+        }
 
-            if (isHidden) {
-                menu.classList.remove('hidden');
-                document.body.style.overflow = 'hidden'; // Prevent scroll
-            } else {
-                menu.classList.add('hidden');
-                document.body.style.overflow = ''; // Restore scroll
+        /* ---- sidebar (portal) ---- */
+        function edToggleSide(open) {
+            var side = document.getElementById('ed-side');
+            var scrim = document.getElementById('ed-scrim');
+            if (!side) return;
+            side.classList.toggle('is-open', open);
+            scrim.classList.toggle('is-open', open);
+            document.body.style.overflow = open ? 'hidden' : '';
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            edToggleSide(false);
+            var m = document.getElementById('mobile-menu');
+            if (m && !m.classList.contains('hidden')) toggleMobileMenu();
+        });
+
+        /* ---- greeting + mindful quote ---- */
+        (function () {
+            var g = document.getElementById('ed-greeting');
+            if (g) {
+                var h = new Date().getHours();
+                g.textContent = h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
             }
+            var q = document.getElementById('ed-quote');
+            if (q) {
+                var quotes = [
+                    'Every application is a person’s next chapter.',
+                    'Slow is smooth. Smooth is fast.',
+                    'A clear answer is a kind answer.',
+                    'Small, careful steps build big futures.',
+                    'Listen first. Then guide.',
+                    'Progress, not perfection.'
+                ];
+                q.textContent = quotes[new Date().getDate() % quotes.length];
+            }
+        })();
+
+        /* ---- toasts ---- */
+        (function () {
+            function dismiss(t) { t.classList.add('is-out'); setTimeout(function () { t.remove(); }, 360); }
+            document.querySelectorAll('[data-toast]').forEach(function (t) {
+                var btn = t.querySelector('[data-toast-close]');
+                if (btn) btn.addEventListener('click', function () { dismiss(t); });
+                if (t.hasAttribute('data-autoclose')) setTimeout(function () { dismiss(t); }, 7000);
+            });
+        })();
+
+        /* ---- scroll reveal ---- */
+        (function () {
+            var els = document.querySelectorAll('.reveal');
+            if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+            }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+            els.forEach(function (e) { io.observe(e); });
+        })();
+
+        /* ---- count-up numbers: <span data-count="1200" data-suffix="+"> ---- */
+        (function () {
+            var els = document.querySelectorAll('[data-count]');
+            if (!els.length) return;
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            function run(el) {
+                var raw = String(el.getAttribute('data-count')).replace(/,/g, '');
+                var target = parseFloat(raw);
+                if (isNaN(target)) return;
+                var prefix = el.getAttribute('data-prefix') || '', suffix = el.getAttribute('data-suffix') || '';
+                var decimals = (raw.split('.')[1] || '').length;
+                if (reduce) { el.textContent = prefix + target.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix; return; }
+                var start = performance.now(), dur = 1400;
+                function tick(now) {
+                    var p = Math.min(1, (now - start) / dur), eased = 1 - Math.pow(1 - p, 4);
+                    el.textContent = prefix + (target * eased).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+                    if (p < 1) requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            }
+            var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) { if (en.isIntersecting) { run(en.target); io.unobserve(en.target); } });
+            }, { threshold: 0.4 }) : null;
+            els.forEach(function (el) { io ? io.observe(el) : run(el); });
+        })();
+
+        /* ---- gentle 3D tilt on [data-tilt] ---- */
+        (function () {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(hover: none)').matches) return;
+            document.querySelectorAll('[data-tilt]').forEach(function (card) {
+                card.style.transition = 'transform .5s cubic-bezier(.22,1,.36,1)';
+                card.addEventListener('mousemove', function (e) {
+                    var r = card.getBoundingClientRect();
+                    var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+                    card.style.transform = 'perspective(900px) rotateY(' + (x * 8) + 'deg) rotateX(' + (-y * 8) + 'deg)';
+                });
+                card.addEventListener('mouseleave', function () { card.style.transform = ''; });
+            });
+        })();
+
+        /* ---- quick client-side table filter: <input data-table-filter="#table-id"> ---- */
+        document.querySelectorAll('[data-table-filter]').forEach(function (input) {
+            var table = document.querySelector(input.getAttribute('data-table-filter'));
+            if (!table) return;
+            input.addEventListener('input', function () {
+                var q = input.value.trim().toLowerCase();
+                table.querySelectorAll('tbody tr').forEach(function (r) {
+                    if (r.hasAttribute('data-filter-skip')) return;
+                    r.style.display = !q || r.innerText.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+                });
+            });
+        });
+
+        /* ---- shared clipboard helper ---- */
+        function edCopy(text, btn) {
+            function done() {
+                if (!btn) return;
+                btn.classList.add('is-copied');
+                var label = btn.querySelector('[data-copy-label]');
+                var prev = label ? label.textContent : null;
+                if (label) label.textContent = 'Copied!';
+                setTimeout(function () { btn.classList.remove('is-copied'); if (label) label.textContent = prev; }, 1800);
+            }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(done).catch(function () { edFallbackCopy(text, done); });
+            } else { edFallbackCopy(text, done); }
+        }
+        function edFallbackCopy(text, cb) {
+            var ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            try { if (document.execCommand('copy')) cb(); } catch (err) { console.error('Copy failed', err); }
+            document.body.removeChild(ta);
         }
     </script>
     {% block extra_js %}{% endblock %}

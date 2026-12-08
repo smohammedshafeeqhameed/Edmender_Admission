@@ -1,133 +1,98 @@
 {% extends 'admission_system/base.html' %}
 
-{% block title %}{{ college.name }} - Institution Details{% endblock %}
+{% block title %}{{ college.name }} &middot; Edmender Admin HQ{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50/50 dark:bg-slate-900/50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-7xl mx-auto space-y-10">
-        <!-- Header -->
-        <div class="space-y-6">
-            <nav class="flex text-sm font-bold uppercase tracking-widest text-slate-400">
-                <a href="{% url 'admin_dashboard' %}" class="hover:text-primary transition-colors">Admin Dashboard</a>
-                <span class="mx-2">/</span>
-                <a href="{% url 'admin_college_list' %}" class="hover:text-primary transition-colors">Institutions</a>
-                <span class="mx-2">/</span>
-                <span class="text-slate-900 dark:text-white">Institution Profile</span>
+<div class="ed-stack">
+    <section class="ed-head reveal" style="background:linear-gradient(120deg,#fff 55%,{{ college.theme_color|default:'#6C4DFF' }}14)">
+        <div class="ed-head-body">
+            <nav class="ed-crumbs" aria-label="Breadcrumb">
+                <a href="{% url 'admin_dashboard' %}">Mission control</a><span class="sep">/</span>
+                <a href="{% url 'admin_college_list' %}">Institutions</a><span class="sep">/</span>
+                <span class="here">{{ college.name }}</span>
             </nav>
-
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
-                <div class="flex items-center gap-8">
-                    <div
-                        class="w-24 h-24 rounded-3xl bg-white dark:bg-slate-800 p-4 border border-slate-200 dark:border-slate-700 shadow-xl flex items-center justify-center">
-                        {% if college.logo_url %}
-                        <img src="{{ college.logo_url }}" alt="{{ college.name }}" class="w-full h-full object-contain">
-                        {% else %}
-                        <i data-lucide="school" class="w-12 h-12 text-primary/20"></i>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <h1 class="text-4xl md:text-5xl font-black text-slate-900 dark:text-white leading-none mb-3">
-                            {{ college.name }}
-                        </h1>
-                        <p class="text-slate-500 font-medium max-w-2xl text-lg leading-relaxed">{{college.description|truncatewords:40 }}</p>
-                    </div>
+            <div class="mt-5 flex flex-col md:flex-row md:items-center gap-6">
+                <div class="w-24 h-24 rounded-[28px] bg-white border border-[color:var(--line)] p-3 grid place-items-center shrink-0" style="box-shadow:var(--shadow-md)">
+                    {% if college.logo_url %}<img src="{{ college.logo_url }}" alt="{{ college.name }} logo" class="w-full h-full object-contain">{% else %}<i data-lucide="school" class="w-10 h-10 text-primary"></i>{% endif %}
+                </div>
+                <div class="min-w-0">
+                    <span class="ed-eyebrow" style="--tone: {{ college.theme_color|default:'#6C4DFF' }}">Campus profile</span>
+                    <h1 class="ed-title mt-2">{{ college.name }}</h1>
+                    {% if college.description %}<p class="ed-sub mt-2 max-w-3xl">{{ college.description|truncatewords:40 }}</p>{% endif %}
                 </div>
             </div>
         </div>
+    </section>
 
-        <!-- Metrics Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div class="glass-card p-10 rounded-[2.5rem] relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-bl-full -z-0"></div>
-                <div class="relative z-10 flex items-center gap-6">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                        <i data-lucide="users" class="w-8 h-8"></i>
-                    </div>
-                    <div>
-                        <div class="text-4xl font-black text-slate-900 dark:text-white">{{ total_students }}</div>
-                        <div class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mt-1">Total Student
-                            Enrollments</div>
-                    </div>
-                </div>
-            </div>
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="ed-card ed-stat tone-iris reveal">
+            <span class="ed-icon-tile"><i data-lucide="users-round" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-6" data-count="{{ total_students }}">{{ total_students }}</div>
+            <p class="ed-stat-label mt-2">Student enrolments</p>
+        </div>
+        <div class="ed-card ed-stat tone-sun reveal" style="--d:.06s">
+            <span class="ed-icon-tile"><i data-lucide="book-open" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-6" data-count="{{ courses.count }}">{{ courses.count }}</div>
+            <p class="ed-stat-label mt-2">Programmes offered</p>
+        </div>
+    </section>
 
-            <div class="glass-card p-10 rounded-[2.5rem] relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-32 h-32 bg-secondary/5 rounded-bl-full -z-0"></div>
-                <div class="relative z-10 flex items-center gap-6">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-secondary text-primary flex items-center justify-center shadow-lg shadow-secondary/20">
-                        <i data-lucide="book-open" class="w-8 h-8"></i>
-                    </div>
-                    <div>
-                        <div class="text-4xl font-black text-slate-900 dark:text-white">{{ courses.count }}</div>
-                        <div class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mt-1">Academic
-                            Programs Offered</div>
-                    </div>
-                </div>
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div>
+                <h2 class="ed-section-title">Programme catalogue</h2>
+                <p class="ed-section-sub">Every course at this campus with live seat availability.</p>
             </div>
         </div>
-
-        <!-- Course List -->
-        <div
-            class="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-            <div
-                class="p-10 border-b border-slate-100 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
-                    <h2 class="text-2xl font-black">Academic Catalog</h2>
-                    <p class="text-slate-500 font-medium text-sm mt-1">All undergraduate and postgraduate courses listed
-                        for this institution.</p>
-                </div>
-            </div>
-
-            <div class="p-4 overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead
-                        class="text-slate-400 text-[10px] font-black uppercase tracking-widest border-b border-slate-50 dark:border-slate-700">
-                        <tr>
-                            <th class="px-8 py-6">Course Title</th>
-                            <th class="px-8 py-6">Description</th>
-                            <th class="px-8 py-6 text-center">Admitted</th>
-                            <th class="px-8 py-6 text-center">Available Seats</th>
-                            <th class="px-8 py-6 text-center">Enrollments</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-50 dark:divide-slate-700/50">
-                        {% for course in courses %}
-                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/5 transition-colors">
-                            <td class="px-8 py-8">
-                                <span class="font-black text-slate-900 dark:text-white text-lg">{{ course.name }}</span>
-                            </td>
-                            <td class="px-8 py-8 max-w-lg">
-                                <p class="text-slate-500 text-sm leading-relaxed">{{ course.description }}</p>
-                            </td>
-                            <td class="px-8 py-8 text-center">
-                                <span class="inline-flex items-center justify-center px-4 h-10 rounded-xl bg-emerald-50 text-emerald-700 font-black text-sm">
-                                    {{ course.admitted_count }}
-                                </span>
-                            </td>
-                            <td class="px-8 py-8 text-center">
-                                {% if course.total_seats > 0 %}
-                                <span class="inline-flex items-center justify-center px-4 h-10 rounded-xl font-black text-sm {% if course.available_seats <= 0 %}bg-rose-50 text-rose-600{% else %}bg-secondary/10 text-primary{% endif %}">
-                                    {{ course.available_seats }} / {{ course.total_seats }}
-                                </span>
-                                {% else %}
-                                <span class="text-slate-400 italic text-sm font-medium">Not tracked</span>
-                                {% endif %}
-                            </td>
-                            <td class="px-8 py-8 text-center">
-                                <a href="{% url 'admin_course_student_list' course.id %}"
-                                    class="inline-flex items-center justify-center px-4 h-12 rounded-2xl bg-primary/10 text-primary hover:bg-primary hover:text-white font-black transition-all group">
-                                    {{ course.applicant_count }}
-                                    <i data-lucide="arrow-right" class="w-4 h-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[820px]">
+                <thead>
+                    <tr>
+                        <th>Programme</th>
+                        <th>About</th>
+                        <th class="text-center">Admitted</th>
+                        <th>Seats</th>
+                        <th class="text-right">Applicants</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in courses %}
+                    <tr>
+                        <td><span class="ed-strong text-[15px]">{{ course.name }}</span></td>
+                        <td class="max-w-md"><p class="text-sm ed-sub line-clamp-2">{{ course.description|default:"—" }}</p></td>
+                        <td class="text-center"><span class="ed-pill tone-mint no-dot">{{ course.admitted_count }}</span></td>
+                        <td class="min-w-[180px]">
+                            {% if course.total_seats > 0 %}
+                            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                                <span class="{% if course.available_seats <= 0 %}text-coral{% else %}ed-sub{% endif %}">{% if course.available_seats <= 0 %}Full{% else %}{{ course.available_seats }} left{% endif %}</span>
+                                <span class="ed-muted">{{ course.total_seats }} total</span>
+                            </div>
+                            <div class="ed-meter {% if course.available_seats <= 0 %}tone-coral{% else %}tone-mint{% endif %}" style="--tone-2:{% if course.available_seats <= 0 %}#FF5FA2{% else %}#2FB2FF{% endif %}">
+                                <span style="width: {% widthratio course.admitted_count course.total_seats 100 %}%; max-width:100%"></span>
+                            </div>
+                            {% else %}
+                            <span class="text-xs ed-muted italic">Not tracked</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            <a href="{% url 'admin_course_student_list' course.id %}" class="ed-btn ed-btn-soft tone-iris ed-btn-sm group">
+                                {{ course.applicant_count }} <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-0.5"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="ed-empty tone-sun">
+                                <div class="ed-empty-art"><i data-lucide="book-dashed" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No programmes listed yet</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-    </div>
+    </section>
 </div>
 {% endblock %}

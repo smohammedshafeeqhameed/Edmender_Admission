@@ -1,115 +1,224 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}Benefits - AdmissionPro CRE{% endblock %}
+{% block title %}Why Edmender &middot; Edmender College Admissions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bn-tab { position: relative; z-index: 1; height: 46px; padding: 0 18px; border-radius: 14px; font-weight: 700; font-size: .9rem; color: var(--ink-2); transition: color .3s; display: inline-flex; align-items: center; gap: 8px; }
+    .bn-tab[aria-selected="true"] { color: #fff; }
+    .bn-glider { position: absolute; z-index: 0; top: 6px; bottom: 6px; border-radius: 14px; background: var(--ink); transition: left .5s var(--spring), width .5s var(--spring), background-color .4s; }
+    .bn-panel { animation: ed-pop .5s var(--ease); }
+    .bn-compare li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px dashed var(--line-2); }
+    .bn-compare li:last-child { border-bottom: none; }
+</style>
+{% endblock %}
 
 {% block content %}
-<main class="min-h-screen bg-slate-50 dark:bg-background-dark">
-    <!-- Hero Section -->
-    <section class="relative pt-24 pb-32 overflow-hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-black uppercase tracking-widest mb-8 border border-emerald-500/20">
-                Partner Advantages
-            </div>
-            <h1 class="text-5xl md:text-7xl font-black mb-8 tracking-tighter text-slate-900 dark:text-white leading-[1.1]">
-                Maximize Your <span class="gradient-text">Potential</span> <br>as a Relationship Executive
+<!-- Hero -->
+<section class="max-w-[1180px] mx-auto px-6 pt-16 lg:pt-24">
+    <div class="grid lg:grid-cols-[1.2fr_1fr] gap-12 items-end">
+        <div>
+            <span class="reveal ed-eyebrow tone-sun">Why Edmender</span>
+            <h1 class="reveal mt-5 font-display font-bold text-[clamp(2.6rem,1.5rem+4.4vw,5.2rem)] leading-[0.95] tracking-[-0.045em]" style="--d:.06s">
+                Less chasing.<br>More <span class="font-serif-i text-coral">guiding.</span>
             </h1>
-            <p class="text-xl text-slate-500 dark:text-slate-400 max-w-3xl mx-auto font-medium leading-relaxed">
-                Unlock industry-leading commission structures, cutting-edge tracking tools, and direct access to 
-                premium educational institutions worldwide.
-            </p>
         </div>
-        <!-- Abstract Decoration -->
-        <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-3xl -translate-x-1/2 translate-y-1/2"></div>
-    </section>
+        <p class="reveal text-lg md:text-xl ed-sub leading-relaxed" style="--d:.12s">
+            Admissions are full of people doing their best with spreadsheets, screenshots and phone calls. Edmender gives each of them a calmer, clearer place to work &mdash; and a shared truth everyone can trust.
+        </p>
+    </div>
+</section>
 
-    <!-- Benefits Grid -->
-    <section class="py-24">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <!-- Benefit 1 -->
-                <div class="group glass-card p-10 rounded-[3rem] border border-slate-200/60 dark:border-slate-800/60 transition-all hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/10">
-                    <div class="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center mb-8 shadow-lg group-hover:scale-110 transition-transform">
-                        <i data-lucide="coins" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4 text-slate-900 dark:text-white">High Commissions</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                        Earn industry-leading payouts for every successful referral. Our transparent structures ensure you get paid exactly what you've earned.
-                    </p>
-                </div>
+<!-- Role switcher -->
+<section class="max-w-[1180px] mx-auto px-6 pt-16">
+    <div class="reveal flex justify-center">
+        <div class="relative inline-flex p-1.5 rounded-[20px] bg-white border border-[color:var(--line)] shadow-sm overflow-x-auto max-w-full scrollbar-hide" role="tablist" aria-label="Benefits by role" id="bn-tabs">
+            <span class="bn-glider" id="bn-glider" aria-hidden="true"></span>
+            <button class="bn-tab" role="tab" aria-selected="true" aria-controls="bn-partners" id="tab-partners" data-color="#6C4DFF"><i data-lucide="megaphone" class="w-4 h-4"></i> Partners</button>
+            <button class="bn-tab" role="tab" aria-selected="false" aria-controls="bn-campuses" id="tab-campuses" data-color="#14C79A" tabindex="-1"><i data-lucide="school" class="w-4 h-4"></i> Campuses</button>
+            <button class="bn-tab" role="tab" aria-selected="false" aria-controls="bn-finance" id="tab-finance" data-color="#FF6A4D" tabindex="-1"><i data-lucide="wallet" class="w-4 h-4"></i> Finance</button>
+            <button class="bn-tab" role="tab" aria-selected="false" aria-controls="bn-students" id="tab-students" data-color="#E0A100" tabindex="-1"><i data-lucide="backpack" class="w-4 h-4"></i> Students</button>
+        </div>
+    </div>
 
-                <!-- Benefit 2 -->
-                <div class="group glass-card p-10 rounded-[3rem] border border-slate-200/60 dark:border-slate-800/60 transition-all hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-500/10">
-                    <div class="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mb-8 shadow-lg group-hover:scale-110 transition-transform">
-                        <i data-lucide="bar-chart-big" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4 text-slate-900 dark:text-white">Advanced Analytics</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                        Track every candidate stage with real-time data. Stop guessing and start making data-driven decisions for your recruitment strategy.
-                    </p>
-                </div>
-
-                <!-- Benefit 3 -->
-                <div class="group glass-card p-10 rounded-[3rem] border border-slate-200/60 dark:border-slate-800/60 transition-all hover:-translate-y-2 hover:shadow-2xl hover:shadow-amber-500/10">
-                    <div class="w-16 h-16 rounded-2xl bg-amber-500 text-white flex items-center justify-center mb-8 shadow-lg group-hover:scale-110 transition-transform">
-                        <i data-lucide="landmark" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4 text-slate-900 dark:text-white">Institutional Access</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                        Gain direct referral access to top-tier colleges and universities. No more middleman friction or delayed approvals.
-                    </p>
-                </div>
-
-                <!-- Benefit 4 -->
-                <div class="group glass-card p-10 rounded-[3rem] border border-slate-200/60 dark:border-slate-800/60 transition-all hover:-translate-y-2 hover:shadow-2xl">
-                    <div class="w-16 h-16 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white flex items-center justify-center mb-8 shadow-lg group-hover:scale-110 transition-transform">
-                        <i data-lucide="award" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4 text-slate-900 dark:text-white">Certification</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                        Become a Certified Relationship Executive. Elevate your professional standing with industry-recognized credentials.
-                    </p>
-                </div>
-
-                <!-- Benefit 5 -->
-                <div class="group glass-card p-10 rounded-[3rem] border border-slate-200/60 dark:border-slate-800/60 transition-all hover:-translate-y-2 hover:shadow-2xl">
-                    <div class="w-16 h-16 rounded-2xl bg-blue-500 text-white flex items-center justify-center mb-8 shadow-lg group-hover:scale-110 transition-transform">
-                        <i data-lucide="network" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4 text-slate-900 dark:text-white">Executive Network</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                        Connect with 4,000+ top-tier executives. Share insights, strategies, and scale your influence together.
-                    </p>
-                </div>
-
-                <!-- Benefit 6 -->
-                <div class="group glass-card p-10 rounded-[3rem] border border-slate-200/60 dark:border-slate-800/60 transition-all hover:-translate-y-2 hover:shadow-2xl">
-                    <div class="w-16 h-16 rounded-2xl bg-purple-500 text-white flex items-center justify-center mb-8 shadow-lg group-hover:scale-110 transition-transform">
-                        <i data-lucide="headset" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-black mb-4 text-slate-900 dark:text-white">Priority Support</h3>
-                    <p class="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                        Every partner gets a dedicated success manager. We're here 24/7 to ensure your recruitment pipeline is always active.
-                    </p>
-                </div>
+    <div class="mt-10">
+        <!-- Partners -->
+        <div class="bn-panel grid md:grid-cols-3 gap-5" role="tabpanel" id="bn-partners" aria-labelledby="tab-partners">
+            <div class="ed-card ed-card-hover tone-iris p-7 md:row-span-2 relative overflow-hidden" data-tilt>
+                <svg class="absolute -right-12 -bottom-12 w-56 h-56 ed-spin-slow" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#D9CEFF" stroke-width="1.5"><circle cx="50" cy="50" r="44" stroke-dasharray="3 6"/><circle cx="50" cy="50" r="30" stroke-dasharray="2 5"/></g></svg>
+                <span class="ed-icon-tile"><i data-lucide="link" class="w-5 h-5"></i></span>
+                <h3 class="mt-6 font-display font-bold text-3xl leading-tight">A link for every campus you love</h3>
+                <p class="mt-3 ed-sub leading-relaxed relative">Each assigned campus gets its own personal link. Share it anywhere &mdash; every application is credited to you, automatically, forever.</p>
+            </div>
+            <div class="ed-card ed-card-hover tone-iris p-7">
+                <span class="ed-icon-tile"><i data-lucide="radar" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">See every referral move</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Programme, campus, date and who closed it &mdash; in one live stream.</p>
+            </div>
+            <div class="ed-card ed-card-hover tone-iris p-7">
+                <span class="ed-icon-tile"><i data-lucide="hand-coins" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Claim with one tap</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">When an admission is eligible, apply for commission right from your studio.</p>
+            </div>
+            <div class="ed-card ed-card-hover tone-iris p-7 md:col-span-2">
+                <span class="ed-icon-tile"><i data-lucide="file-text" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Receipts you can always find</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Settled commissions carry their payment receipt, right next to the student they belong to. No more digging through chats.</p>
             </div>
         </div>
-    </section>
 
-    <!-- CTA Section -->
-    <section class="py-24 relative overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="relative bg-emerald-600 rounded-[4rem] p-12 lg:p-24 overflow-hidden shadow-3xl text-center text-white">
-                <div class="absolute inset-0 bg-white/10 blur-[80px]"></div>
-                <div class="relative z-10 flex flex-col items-center gap-10">
-                    <h2 class="text-4xl md:text-6xl font-black tracking-tight">Ready to Start Earning?</h2>
-                    <p class="text-xl text-emerald-50 max-w-2xl font-medium">Join our global network of executives and transform your professional recruitment career today.</p>
-                    <a href="{% url 'register_cre' %}" class="h-16 px-12 rounded-2xl bg-white text-emerald-600 font-black text-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl">
-                        Become a Partner
-                    </a>
+        <!-- Campuses -->
+        <div class="bn-panel hidden grid md:grid-cols-3 gap-5" role="tabpanel" id="bn-campuses" aria-labelledby="tab-campuses">
+            <div class="ed-card ed-card-hover tone-mint p-7 md:col-span-2 relative overflow-hidden">
+                <span class="ed-icon-tile"><i data-lucide="armchair" class="w-5 h-5"></i></span>
+                <h3 class="mt-6 font-display font-bold text-3xl leading-tight">Seats that count themselves</h3>
+                <p class="mt-3 ed-sub leading-relaxed max-w-lg">Set capacity per programme and watch availability update as students are admitted or removed.</p>
+                <div class="mt-6 grid sm:grid-cols-3 gap-3 max-w-xl">
+                    <div><p class="text-xs font-bold ed-muted mb-1.5">Engineering</p><div class="ed-meter tone-mint" style="--tone-2:#2FB2FF"><span style="width:82%"></span></div></div>
+                    <div><p class="text-xs font-bold ed-muted mb-1.5">Commerce</p><div class="ed-meter tone-mint" style="--tone-2:#2FB2FF"><span style="width:54%"></span></div></div>
+                    <div><p class="text-xs font-bold ed-muted mb-1.5">Nursing</p><div class="ed-meter tone-mint" style="--tone-2:#2FB2FF"><span style="width:96%"></span></div></div>
                 </div>
             </div>
+            <div class="ed-card ed-card-hover tone-mint p-7">
+                <span class="ed-icon-tile"><i data-lucide="download" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Exports on demand</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Download the full student list or one programme at a time, whenever you need it.</p>
+            </div>
+            <div class="ed-card ed-card-hover tone-mint p-7">
+                <span class="ed-icon-tile"><i data-lucide="user-check" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Admit with confidence</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Only verified payments reach your desk, so every decision rests on solid ground.</p>
+            </div>
+            <div class="ed-card ed-card-hover tone-mint p-7 md:col-span-2">
+                <span class="ed-icon-tile"><i data-lucide="history" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Who did what, and when</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Admissions, removals and eligibility marks all carry a name and a timestamp &mdash; handy when questions come up months later.</p>
+            </div>
         </div>
-    </section>
-</main>
+
+        <!-- Finance -->
+        <div class="bn-panel hidden grid md:grid-cols-3 gap-5" role="tabpanel" id="bn-finance" aria-labelledby="tab-finance">
+            <div class="ed-card ed-card-hover tone-coral p-7">
+                <span class="ed-icon-tile"><i data-lucide="scan-line" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Proof, side by side</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Transaction reference and screenshot appear together so verification takes seconds.</p>
+            </div>
+            <div class="ed-card ed-card-hover tone-coral p-7 md:col-span-2 relative overflow-hidden">
+                <span class="ed-icon-tile"><i data-lucide="git-pull-request-arrow" class="w-5 h-5"></i></span>
+                <h3 class="mt-6 font-display font-bold text-3xl leading-tight">A commission pipeline with guard-rails</h3>
+                <p class="mt-3 ed-sub leading-relaxed max-w-lg">Review, approve with an amount, pass to leadership, then settle with a receipt. Nothing skips a step; nothing is paid twice.</p>
+                <div class="mt-6 flex flex-wrap gap-2">
+                    <span class="ed-pill tone-sun">Pending</span><i data-lucide="arrow-right" class="w-4 h-4 ed-muted self-center"></i>
+                    <span class="ed-pill tone-sky">With executive</span><i data-lucide="arrow-right" class="w-4 h-4 ed-muted self-center"></i>
+                    <span class="ed-pill tone-mint">Approved</span><i data-lucide="arrow-right" class="w-4 h-4 ed-muted self-center"></i>
+                    <span class="ed-pill tone-iris">Settled</span>
+                </div>
+            </div>
+            <div class="ed-card ed-card-hover tone-coral p-7 md:col-span-3">
+                <span class="ed-icon-tile"><i data-lucide="mail-check" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">Receipts that send themselves</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Once a payment is verified, the student receives their payment slip by email &mdash; no manual follow-up.</p>
+            </div>
+        </div>
+
+        <!-- Students -->
+        <div class="bn-panel hidden grid md:grid-cols-3 gap-5" role="tabpanel" id="bn-students" aria-labelledby="tab-students">
+            <div class="ed-card ed-card-hover tone-sun p-7 md:col-span-2 relative overflow-hidden min-h-[240px]">
+                <img src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1000&q=80" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25" loading="lazy" onerror="this.remove()">
+                <div class="relative">
+                    <span class="ed-icon-tile"><i data-lucide="smile" class="w-5 h-5"></i></span>
+                    <h3 class="mt-6 font-display font-bold text-3xl leading-tight max-w-md">A form that feels like a conversation</h3>
+                    <p class="mt-3 ed-sub leading-relaxed max-w-lg">Clear sections, helpful hints and instant checks &mdash; designed to be finished on a phone in one go.</p>
+                </div>
+            </div>
+            <div class="ed-card ed-card-hover tone-sun p-7">
+                <span class="ed-icon-tile"><i data-lucide="file-down" class="w-5 h-5"></i></span>
+                <h3 class="mt-5 font-display font-bold text-xl">A printable copy</h3>
+                <p class="mt-2 ed-sub text-sm leading-relaxed">Download a neat PDF of the application for your own records.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Before / after -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="reveal text-center max-w-2xl mx-auto">
+        <span class="ed-eyebrow tone-bloom">The difference</span>
+        <h2 class="mt-4 font-display font-bold text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] leading-[1] tracking-[-0.04em]">Same season. <span class="font-serif-i text-bloom">Different feeling.</span></h2>
+    </div>
+    <div class="mt-12 grid md:grid-cols-2 gap-5">
+        <div class="reveal ed-card p-8" style="background:#F6F4FB">
+            <p class="ed-kicker">Before</p>
+            <ul class="bn-compare mt-4 ed-sub">
+                <li><i data-lucide="x-circle" class="w-5 h-5 shrink-0 mt-0.5 text-[#B3AFC9]"></i> Forms passed around as photos in chat threads</li>
+                <li><i data-lucide="x-circle" class="w-5 h-5 shrink-0 mt-0.5 text-[#B3AFC9]"></i> &ldquo;Did the fee come through?&rdquo; calls every afternoon</li>
+                <li><i data-lucide="x-circle" class="w-5 h-5 shrink-0 mt-0.5 text-[#B3AFC9]"></i> Seat counts guessed from three spreadsheets</li>
+                <li><i data-lucide="x-circle" class="w-5 h-5 shrink-0 mt-0.5 text-[#B3AFC9]"></i> Commissions remembered, argued, then forgotten</li>
+            </ul>
+        </div>
+        <div class="reveal ed-card p-8 relative overflow-hidden" style="--d:.1s">
+            <div class="absolute -right-16 -top-16 w-48 h-48 rounded-full" style="background:var(--mint-soft)" aria-hidden="true"></div>
+            <p class="ed-kicker relative" style="color:#0EA67F">With Edmender</p>
+            <ul class="bn-compare mt-4 relative">
+                <li><i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5 text-mint"></i> One structured application with documents attached</li>
+                <li><i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5 text-mint"></i> Payment status visible to everyone who needs it</li>
+                <li><i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5 text-mint"></i> Live seat availability per programme</li>
+                <li><i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5 text-mint"></i> A documented commission trail, start to settlement</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="max-w-[1180px] mx-auto px-6 pt-28">
+    <div class="reveal relative overflow-hidden rounded-[40px] p-10 md:p-16" style="background:var(--mint-soft)">
+        <svg class="absolute right-8 top-8 w-20 h-20 ed-spin-slow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L58 42 L96 50 L58 58 L50 96 L42 58 L4 50 L42 42 Z" fill="#14C79A"/></svg>
+        <div class="relative max-w-2xl">
+            <h2 class="font-display font-bold text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] leading-[1] tracking-[-0.04em]">Bring some calm to your admissions season.</h2>
+            <p class="mt-4 ed-sub text-lg">Partners can sign up today. Campus, finance and executive accounts are set up for you by an administrator.</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+                {% if not user.is_authenticated %}
+                <a href="{% url 'register_cre' %}" class="ed-btn ed-btn-dark ed-btn-lg">Become a partner <i data-lucide="arrow-right" class="w-5 h-5"></i></a>
+                <a href="{% url 'support' %}" class="ed-btn ed-btn-ghost ed-btn-lg">Talk to us</a>
+                {% else %}
+                <a href="{% url 'cre_dashboard' %}" class="ed-btn ed-btn-dark ed-btn-lg">Open my portal <i data-lucide="arrow-right" class="w-5 h-5"></i></a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('#bn-tabs [role="tab"]'));
+        var glider = document.getElementById('bn-glider');
+        function place(tab) {
+            glider.style.left = tab.offsetLeft + 'px';
+            glider.style.width = tab.offsetWidth + 'px';
+            glider.style.backgroundColor = tab.getAttribute('data-color');
+        }
+        function select(tab, focus) {
+            tabs.forEach(function (t) {
+                var on = t === tab;
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.tabIndex = on ? 0 : -1;
+                document.getElementById(t.getAttribute('aria-controls')).classList.toggle('hidden', !on);
+            });
+            place(tab);
+            if (focus) tab.focus();
+        }
+        tabs.forEach(function (t, i) {
+            t.addEventListener('click', function () { select(t); });
+            t.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowRight') { e.preventDefault(); select(tabs[(i + 1) % tabs.length], true); }
+                if (e.key === 'ArrowLeft') { e.preventDefault(); select(tabs[(i - 1 + tabs.length) % tabs.length], true); }
+            });
+        });
+        window.addEventListener('resize', function () { place(tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0]); });
+        requestAnimationFrame(function () { place(tabs[0]); });
+    })();
+</script>
 {% endblock %}

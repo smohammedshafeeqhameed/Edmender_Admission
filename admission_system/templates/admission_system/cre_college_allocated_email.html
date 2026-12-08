@@ -3,65 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>New College Allocated - {{ college_name }}</title>
+    <title>A new campus is yours to share - {{ college_name }}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f0f2f5; padding: 30px 0;">
+<body style="margin: 0; padding: 0; background-color: #FFFAF2; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: #1B1640;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FFFAF2; padding: 32px 12px;">
         <tr>
             <td align="center">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08);">
+                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 24px; overflow: hidden; border: 1px solid #EEE9F7;">
 
-                    <!-- Header -->
+                    <!-- Brand bar -->
                     <tr>
-                        <td style="background: linear-gradient(135deg, {{ theme_color }} 0%, #4f46e5 100%); padding: 36px 40px; text-align: center;">
-                            <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.5px;">New College Allocated 🎓</h1>
-                            <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">You can now refer students to this institution</p>
+                        <td style="padding: 22px 36px; border-bottom: 1px solid #F1EEF9;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <td style="font-size: 18px; font-weight: 800; letter-spacing: -0.4px; color: #1B1640;">
+                                        <span style="display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 9px; background-color: #6C4DFF; color: #FFC93C; font-size: 15px; margin-right: 8px; vertical-align: middle;">e</span><span style="vertical-align: middle;">edmender</span>
+                                    </td>
+                                    <td align="right" style="font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #9A94B5;">Partner update</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Hero -->
+                    <tr>
+                        <td bgcolor="#6C4DFF" style="background-color: #6C4DFF; background: linear-gradient(135deg, #6C4DFF 0%, {{ theme_color|default:'#FF5FA2' }} 100%); padding: 40px 36px; text-align: left;">
+                            <p style="margin: 0; display: inline-block; background-color: #FFC93C; color: #1B1640; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; padding: 6px 12px; border-radius: 99px;">New campus unlocked</p>
+                            <h1 style="color: #ffffff; margin: 16px 0 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -0.6px;">You can now welcome students to {{ college_name }}.</h1>
+                            <p style="color: rgba(255,255,255,0.88); margin: 12px 0 0; font-size: 15px; line-height: 1.6;">Your own referral link is live and ready to share.</p>
                         </td>
                     </tr>
 
                     <!-- Greeting -->
                     <tr>
-                        <td style="padding: 28px 40px 0;">
-                            <p style="color: #1e293b; font-size: 16px; margin: 0;">Dear <strong>{{ cre_name }}</strong>,</p>
-                            <p style="color: #64748b; font-size: 14px; margin: 10px 0 0; line-height: 1.6;">You've been allocated to a new institution on AdmissionPro. Your personal referral link for it is ready to use below.</p>
+                        <td style="padding: 30px 36px 0;">
+                            <p style="font-size: 16px; margin: 0; color: #1B1640;">Hi <strong>{{ cre_name }}</strong>,</p>
+                            <p style="color: #5B5678; font-size: 15px; margin: 10px 0 0; line-height: 1.65;">Good news: a new campus has been added to your Edmender studio. Every student who applies through the link below is credited to you automatically.</p>
                         </td>
                     </tr>
 
-                    <!-- College Card -->
+                    <!-- Link card -->
                     <tr>
-                        <td style="padding: 24px 40px;">
-                            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                        <td style="padding: 24px 36px;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F7F5FF; border-radius: 18px; border: 1px solid #E6E0FF;">
                                 <tr>
-                                    <td colspan="2" style="background-color: #1e293b; padding: 16px 24px;">
-                                        <h2 style="color: #ffffff; margin: 0; font-size: 16px; font-weight: 600;">Allocation Details</h2>
-                                    </td>
+                                    <td style="padding: 20px 22px 8px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #9A94B5;">Campus</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 16px 24px 8px; color: #64748b; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; width: 40%;">Institution</td>
-                                    <td style="padding: 16px 24px 8px; color: #1e293b; font-size: 14px; font-weight: 600;">{{ college_name }}</td>
+                                    <td style="padding: 0 22px 16px; font-size: 17px; font-weight: 800; color: #1B1640;">{{ college_name }}</td>
                                 </tr>
                                 <tr>
-                                    <td colspan="2" style="padding: 4px 24px;">
-                                        <hr style="border: none; border-top: 1px dashed #cbd5e1; margin: 0;">
-                                    </td>
+                                    <td style="padding: 0 22px;"><div style="border-top: 1px dashed #D9D2F7; height: 1px; line-height: 1px;">&nbsp;</div></td>
                                 </tr>
                                 <tr>
-                                    <td colspan="2" style="padding: 16px 24px;">
-                                        <span style="color: #64748b; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Your Referral Link</span><br>
-                                        <a href="{{ referral_link }}" style="color: #4f46e5; font-size: 14px; word-break: break-all;">{{ referral_link }}</a>
+                                    <td style="padding: 16px 22px 6px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #9A94B5;">Your referral link</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 0 22px 20px;">
+                                        <a href="{{ referral_link }}" style="color: #6C4DFF; font-size: 14px; font-weight: 600; word-break: break-all;">{{ referral_link }}</a>
                                     </td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
 
-                    <!-- CTA Button -->
+                    <!-- CTA -->
                     <tr>
-                        <td align="center" style="padding: 0 40px 28px;">
+                        <td align="left" style="padding: 0 36px 28px;">
                             <table role="presentation" cellpadding="0" cellspacing="0">
                                 <tr>
-                                    <td style="background: linear-gradient(135deg, {{ theme_color }} 0%, #4f46e5 100%); border-radius: 8px;">
-                                        <a href="{{ referral_link }}" style="display: inline-block; padding: 14px 32px; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none;">Open Referral Link</a>
+                                    <td bgcolor="#1B1640" style="background-color: #1B1640; border-radius: 99px;">
+                                        <a href="{{ referral_link }}" style="display: inline-block; padding: 15px 30px; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none;">Open my link &rarr;</a>
                                     </td>
                                 </tr>
                             </table>
@@ -70,19 +82,19 @@
 
                     <!-- Note -->
                     <tr>
-                        <td style="padding: 0 40px 28px;">
-                            <p style="color: #64748b; font-size: 13px; line-height: 1.6; margin: 0; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 18px;">
-                                <strong style="color: #92400e;">📌 Important:</strong> Share this link with prospective students to have their applications credited to you. Removing this allocation later will deactivate the link.
+                        <td style="padding: 0 36px 32px;">
+                            <p style="color: #5B5678; font-size: 13px; line-height: 1.6; margin: 0; background-color: #FFF6D6; border-radius: 14px; padding: 14px 18px;">
+                                <strong style="color: #8A6100;">Good to know:</strong> share this link with students you're helping so their applications are credited to you. If this campus is removed from your studio later, the link will stop working.
                             </p>
                         </td>
                     </tr>
 
                     <!-- Footer -->
                     <tr>
-                        <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 40px; text-align: center;">
-                            <p style="color: #94a3b8; font-size: 12px; margin: 0;">This is an automated email from <strong style="color: #64748b;">AdmissionPro</strong></p>
-                            <p style="color: #94a3b8; font-size: 12px; margin: 6px 0 0;">For queries, contact your AdmissionPro administrator.</p>
-                            <p style="color: #cbd5e1; font-size: 11px; margin: 12px 0 0;">© {{ current_year }} AdmissionPro. All rights reserved.</p>
+                        <td style="background-color: #1B1640; padding: 26px 36px; text-align: center;">
+                            <p style="color: #ffffff; font-size: 14px; font-weight: 800; margin: 0; letter-spacing: -0.2px;">Edmender College Admissions</p>
+                            <p style="color: #B9B3D9; font-size: 12px; margin: 8px 0 0;">This message was sent automatically. Questions? Reach out to your Edmender administrator.</p>
+                            <p style="color: #7A7596; font-size: 11px; margin: 12px 0 0;">&copy; {{ current_year }} Edmender College Admissions. All rights reserved.</p>
                         </td>
                     </tr>
 

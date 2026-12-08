@@ -1,93 +1,104 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}Terms of Service - AdmissionPro CRE{% endblock %}
+{% block title %}Terms of use &middot; Edmender College Admissions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .legal h2 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+    .legal h2 .n { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: .9rem; background: var(--tone-soft); color: var(--tone); flex-shrink: 0; }
+    .legal p, .legal li { color: var(--ink-2); line-height: 1.75; }
+    .legal section { scroll-margin-top: 110px; }
+    .toc a { display: block; padding: 8px 12px; border-radius: 12px; font-size: .9rem; font-weight: 600; color: var(--ink-2); transition: background-color .2s, color .2s; }
+    .toc a:hover, .toc a.is-active { background: var(--iris-soft); color: var(--iris); }
+</style>
+{% endblock %}
 
 {% block content %}
-<main class="min-h-screen bg-slate-50 dark:bg-background-dark">
-    <!-- Hero -->
-    <section class="relative pt-24 pb-20 overflow-hidden bg-slate-900 text-white">
-        <div class="absolute inset-0 bg-primary/20 blur-[120px]"></div>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-[10px] font-black uppercase tracking-widest mb-8">
-                Legal
-            </div>
-            <h1 class="text-4xl md:text-6xl font-black mb-6 tracking-tighter leading-[1.1]">Terms of Service</h1>
-            <p class="text-slate-300 font-medium">Last updated: 29 November 2026</p>
-        </div>
-    </section>
+<section class="max-w-[1180px] mx-auto px-6 pt-16 lg:pt-20">
+    <div class="reveal max-w-3xl">
+        <span class="ed-eyebrow tone-coral">Terms of use</span>
+        <h1 class="mt-5 font-display font-bold text-[clamp(2.4rem,1.5rem+3.6vw,4.4rem)] leading-[0.95] tracking-[-0.045em]">The ground rules, <span class="font-serif-i text-coral">in plain words.</span></h1>
+        <p class="mt-5 ed-sub text-lg">Last updated: 29 November 2026</p>
+    </div>
 
-    <!-- Content -->
-    <section class="py-20">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="prose prose-slate dark:prose-invert max-w-none space-y-10 text-slate-600 dark:text-slate-300 leading-relaxed">
+    <div class="reveal mt-8 flex items-start gap-4 p-5 rounded-3xl max-w-3xl" style="background:var(--sun-soft);border:1px solid #FBE3A1">
+        <span class="ed-icon-tile tone-sun"><i data-lucide="info" class="w-5 h-5"></i></span>
+        <p class="text-sm ed-sub leading-relaxed">This is a standard placeholder. Please review and customise it with your own legal team before relying on it for a live admissions site &mdash; it does not yet reflect your institution&rsquo;s specific refund rules, applicable jurisdiction or campus-specific policies.</p>
+    </div>
+</section>
 
-                <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-6 text-amber-800 dark:text-amber-200 text-sm font-medium">
-                    This is a standard placeholder. Please review and customize it with your own legal team before
-                    relying on it for a live admissions site - it does not yet reflect your institution's specific
-                    refund rules, applicable jurisdiction, or college-specific policies.
-                </div>
+<section class="max-w-[1180px] mx-auto px-6 pt-12">
+    <div class="grid lg:grid-cols-[240px_1fr] gap-10">
+        <nav class="toc hidden lg:block sticky top-28 self-start" aria-label="On this page">
+            <p class="ed-kicker px-3 mb-2">On this page</p>
+            <a href="#t1">Accepting these terms</a>
+            <a href="#t2">Accurate information</a>
+            <a href="#t3">Payments</a>
+            <a href="#t4">Admission decisions</a>
+            <a href="#t5">Partner commissions</a>
+            <a href="#t6">Your account</a>
+            <a href="#t7">Changes</a>
+            <a href="#t8">Contact</a>
+        </nav>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">1. Acceptance of terms</h2>
-                    <p>By using this admissions platform - to submit a student application, to refer students as a
-                        Campus Relationship Executive (CRE), or to review applications as college/finance/campus staff -
-                        you agree to these Terms of Service.</p>
-                </div>
+        <article class="legal ed-card p-7 md:p-12 space-y-12">
+            <section id="t1" class="tone-iris">
+                <h2><span class="n">1</span> Accepting these terms</h2>
+                <p class="mt-4">By using Edmender College Admissions &mdash; to submit a student application, to refer students as an admission partner (CRE), or to review applications as campus, finance or administrative staff &mdash; you agree to these Terms of use.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">2. Accuracy of information</h2>
-                    <p>You are responsible for making sure the information and documents you submit (student details,
-                        marksheets, Aadhaar, payment details, etc.) are accurate and genuine. Submitting false or
-                        fraudulent information or documents may result in an application being rejected or an admission
-                        being withdrawn.</p>
-                </div>
+            <section id="t2" class="tone-coral">
+                <h2><span class="n">2</span> Accurate information</h2>
+                <p class="mt-4">You&rsquo;re responsible for making sure the information and documents you submit (student details, marksheets, Aadhaar, payment details and so on) are accurate and genuine. False or fraudulent information or documents may lead to an application being rejected or an admission being withdrawn.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">3. Payments</h2>
-                    <p>Application/registration payments made through this platform are submitted for manual
-                        verification by the relevant college's finance team. A transaction ID and payment screenshot
-                        must correspond to a genuine payment; providing an invalid or previously-used transaction ID may
-                        delay or invalidate your application. Refund eligibility and process are determined by the
-                        individual college, not by this platform.</p>
-                </div>
+            <section id="t3" class="tone-mint">
+                <h2><span class="n">3</span> Payments</h2>
+                <p class="mt-4">Application / registration payments made through this platform are submitted for manual verification by the relevant campus&rsquo;s finance team. The transaction ID and payment screenshot must match a genuine payment; an invalid or previously-used transaction ID may delay or invalidate the application. <strong class="text-[color:var(--ink)]">Refund eligibility and process are decided by the individual campus, not by this platform.</strong></p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">4. Admission decisions</h2>
-                    <p>Submitting an application and completing payment does not guarantee admission. Final admission
-                        decisions, seat availability, and eligibility criteria are determined solely by the college you
-                        applied to.</p>
-                </div>
+            <section id="t4" class="tone-sky">
+                <h2><span class="n">4</span> Admission decisions</h2>
+                <p class="mt-4">Submitting an application and completing payment does not guarantee admission. Final admission decisions, seat availability and eligibility criteria are decided solely by the campus you applied to.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">5. Referral / commission program</h2>
-                    <p>CREs who refer students may be eligible for a referral commission once a referred student is
-                        admitted and marked eligible by the college's campus manager, subject to the college's own
-                        commission policy and verification by the finance team. Commission amounts and eligibility are
-                        determined at the college's discretion and may be adjusted or withheld in cases of fraudulent or
-                        duplicate referrals.</p>
-                </div>
+            <section id="t5" class="tone-sun">
+                <h2><span class="n">5</span> Partner commissions</h2>
+                <p class="mt-4">Admission partners who refer students may be eligible for a referral commission once a referred student is admitted and marked eligible by the campus manager, subject to the campus&rsquo;s own commission policy and verification by the finance team. Commission amounts and eligibility are at the campus&rsquo;s discretion and may be adjusted or withheld for fraudulent or duplicate referrals.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">6. Account responsibilities</h2>
-                    <p>If you have a CRE, Campus Manager, Finance, or Admin login, you're responsible for keeping your
-                        credentials confidential and for activity carried out under your account.</p>
-                </div>
+            <section id="t6" class="tone-bloom">
+                <h2><span class="n">6</span> Your account</h2>
+                <p class="mt-4">If you have a partner, campus manager, finance or administrator sign-in, you&rsquo;re responsible for keeping your credentials confidential and for activity carried out under your account.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">7. Changes to these terms</h2>
-                    <p>We may update these Terms from time to time. Continued use of the platform after an update means
-                        you accept the revised Terms.</p>
-                </div>
+            <section id="t7" class="tone-ink">
+                <h2><span class="n">7</span> Changes to these terms</h2>
+                <p class="mt-4">We may update these terms from time to time. Continuing to use the platform after an update means you accept the revised terms.</p>
+            </section>
 
-                <div>
-                    <h2 class="text-2xl font-black text-slate-900 dark:text-white mb-4">8. Contact us</h2>
-                    <p>Questions about these Terms can be sent through our
-                        <a href="{% url 'support' %}" class="text-primary font-bold hover:underline">Support</a> page.</p>
-                </div>
+            <section id="t8" class="tone-iris">
+                <h2><span class="n">8</span> Contact us</h2>
+                <p class="mt-4">Questions about these terms can be sent through our <a href="{% url 'support' %}" class="font-bold text-primary hover:underline underline-offset-4">Help centre</a>.</p>
+            </section>
+        </article>
+    </div>
+</section>
+{% endblock %}
 
-            </div>
-        </div>
-    </section>
-</main>
+{% block extra_js %}
+<script>
+    (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+        if (!links.length || !('IntersectionObserver' in window)) return;
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                links.forEach(function (l) { l.classList.toggle('is-active', l.getAttribute('href') === '#' + en.target.id); });
+            });
+        }, { rootMargin: '-30% 0px -60% 0px' });
+        document.querySelectorAll('.legal section[id]').forEach(function (s) { io.observe(s); });
+    })();
+</script>
 {% endblock %}

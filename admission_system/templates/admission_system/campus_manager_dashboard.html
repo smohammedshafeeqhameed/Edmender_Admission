@@ -1,219 +1,192 @@
 {% extends 'admission_system/base.html' %}
 {% load static %}
 
-{% block title %}Campus Manager Dashboard - {{ college.name }}{% endblock %}
+{% block title %}{{ college.name }} &middot; Edmender Campus Desk{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50/50 dark:bg-slate-900/50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-7xl mx-auto space-y-10">
-
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div class="space-y-4">
-                <div class="inline-flex items-center gap-2 px-1 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm">
-                    {% if college.logo_url %}
-                    <img src="{{ college.logo_url }}" alt="{{ college.name }}" class="w-8 h-8 object-contain rounded-full">
-                    {% else %}
-                    <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                        <i data-lucide="building-2" class="w-4 h-4"></i>
-                    </div>
-                    {% endif %}
-                    <span class="pr-3 text-primary text-[10px] font-black uppercase tracking-widest">Campus Operations</span>
-                </div>
-                <h1 class="text-4xl md:text-5xl font-black text-slate-900 dark:text-white leading-none tracking-tight">
-                    {{ college.name }}
-                </h1>
-                <p class="text-slate-500 font-medium text-lg flex items-center gap-2">
-                    <i data-lucide="user-check" class="w-5 h-5 text-slate-400"></i>
-                    Manager: {{ request.user.first_name|default:request.user.username }}
-                </p>
+<div class="ed-stack">
+    <!-- ===== Head ===== -->
+    <section class="relative overflow-hidden rounded-[28px] p-6 sm:p-9 reveal" style="background:linear-gradient(125deg,#FFF6D6 0%,#FFE7F0 45%,#EDE8FF 100%)">
+        <svg class="absolute right-0 top-0 h-full w-[52%] hidden md:block" viewBox="0 0 400 300" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+            <circle cx="300" cy="150" r="120" fill="#fff" opacity=".55"/>
+            <rect x="230" y="120" width="140" height="110" rx="10" fill="#6C4DFF"/>
+            <path d="M220 124 L300 70 L380 124 Z" fill="#1B1640"/>
+            <rect x="250" y="146" width="22" height="30" rx="5" fill="#FFC93C"/><rect x="289" y="146" width="22" height="30" rx="5" fill="#FFC93C"/><rect x="328" y="146" width="22" height="30" rx="5" fill="#FFC93C"/>
+            <rect x="285" y="190" width="30" height="40" rx="6" fill="#FF6A4D"/>
+            <line x1="300" y1="70" x2="300" y2="40" stroke="#1B1640" stroke-width="4"/>
+            <path d="M300 40 h26 l-6 8 l6 8 h-26 z" fill="#14C79A" class="ed-wiggle" style="transform-origin:300px 48px"/>
+            <circle cx="190" cy="80" r="10" fill="#2FB2FF" class="ed-float"/>
+            <circle cx="160" cy="220" r="7" fill="#FF5FA2" class="ed-float" style="animation-delay:-3s"/>
+        </svg>
+        <div class="relative max-w-xl">
+            <div class="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-white/80 border border-white" style="box-shadow:var(--shadow-sm)">
+                {% if college.logo_url %}
+                <img src="{{ college.logo_url }}" alt="" class="w-8 h-8 object-contain rounded-full bg-white">
+                {% else %}
+                <span class="w-8 h-8 rounded-full grid place-items-center" style="background:var(--iris-soft);color:var(--iris)"><i data-lucide="building-2" class="w-4 h-4"></i></span>
+                {% endif %}
+                <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Campus desk</span>
             </div>
-            
-            <div class="flex items-center gap-4">
-                <a href="{% url 'campus_manager_export_csv' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20">
-                    <i data-lucide="download" class="w-4 h-4"></i> Download Student List
-                </a>
-            </div>
-        </div>
-
-        <!-- Metrics -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
-                <div class="absolute -right-4 -top-4 w-24 h-24 bg-blue-50 dark:bg-blue-900/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
-                <div class="relative z-10 flex gap-4">
-                    <div class="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center text-blue-600 shrink-0">
-                        <i data-lucide="users" class="w-7 h-7"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">Total Registrations</p>
-                        <p class="text-4xl font-black text-slate-900 dark:text-white">{{ total_apps }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
-                <div class="absolute -right-4 -top-4 w-24 h-24 bg-emerald-50 dark:bg-emerald-900/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
-                <div class="relative z-10 flex gap-4">
-                    <div class="w-14 h-14 bg-emerald-100 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0">
-                        <i data-lucide="credit-card" class="w-7 h-7"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">Paid Admissions</p>
-                        <p class="text-4xl font-black text-slate-900 dark:text-white">{{ total_paid }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
-                <div class="absolute -right-4 -top-4 w-24 h-24 bg-amber-50 dark:bg-amber-900/10 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
-                <div class="relative z-10 flex gap-4">
-                    <div class="w-14 h-14 bg-amber-100 dark:bg-amber-900/30 rounded-2xl flex items-center justify-center text-amber-600 shrink-0">
-                        <i data-lucide="indian-rupee" class="w-7 h-7"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">Institutional Revenue</p>
-                        <p class="text-4xl font-black text-slate-900 dark:text-white">₹{{ total_revenue|floatformat:"0" }}</p>
-                    </div>
-                </div>
+            <h1 class="ed-title mt-4">{{ college.name }}</h1>
+            <p class="ed-sub mt-3 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#E0A800]"></i>
+                Welcome back, <strong class="text-[color:var(--ink)]">{{ request.user.first_name|default:request.user.username }}</strong>. Here's how your campus is doing.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <a href="{% url 'campus_manager_export_csv' %}" class="ed-btn ed-btn-primary"><i data-lucide="download" class="w-4 h-4"></i> Download student list</a>
             </div>
         </div>
+    </section>
 
-        <!-- Course Breakdown -->
-        <div class="space-y-6">
-            <h3 class="text-sm font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500">Department Performance</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {% for data in courses_data %}
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2rem] p-6 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all group/card">
-                    <div class="flex justify-between items-start mb-4 border-b border-slate-50 dark:border-slate-700 pb-3">
-                        <a href="{% url 'campus_manager_course_student_list' data.course.id %}"
-                            class="text-lg font-black text-slate-900 dark:text-white leading-tight hover:text-primary transition-colors">
-                            {{ data.course.name }}
-                        </a>
-                        <a href="{% url 'campus_manager_export_csv' %}?course_id={{ data.course.id }}" class="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400 hover:text-primary transition-colors shrink-0" title="Download Course List">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                        </a>
-                    </div>
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-500 font-bold uppercase tracking-wider">Total Students</span>
-                            <span class="font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">{{ data.total }}</span>
-                        </div>
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-500 font-bold uppercase tracking-wider">Paid Admissions</span>
-                            <span class="font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">{{ data.paid }}</span>
-                        </div>
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-500 font-bold uppercase tracking-wider">Seats Available</span>
-                            {% if data.course.total_seats > 0 %}
-                            <span
-                                class="font-black px-2 py-1 rounded-lg {% if data.course.available_seats <= 0 %}text-red-600 bg-red-50{% else %}text-primary bg-primary/10{% endif %}">
-                                {{ data.course.available_seats }} / {{ data.course.total_seats }}
-                            </span>
-                            {% else %}
-                            <span class="font-bold text-slate-400 italic">Not set</span>
-                            {% endif %}
-                        </div>
-                        <div class="flex justify-between items-center text-xs pt-2 border-t border-slate-50 dark:border-slate-700/50">
-                            <span class="text-slate-500 font-bold uppercase tracking-wider">Revenue</span>
-                            <span class="font-black text-slate-900 dark:text-white">₹{{ data.revenue|floatformat:"0" }}</span>
-                        </div>
-                    </div>
-                    <a href="{% url 'campus_manager_course_student_list' data.course.id %}"
-                        class="mt-5 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
-                        View Students <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+    <!-- ===== Stats ===== -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="ed-card ed-stat tone-sky reveal" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="users-round" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ total_apps }}">{{ total_apps }}</div>
+            <p class="ed-stat-label mt-2">Registrations</p>
+        </div>
+        <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="wallet" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ total_paid }}">{{ total_paid }}</div>
+            <p class="ed-stat-label mt-2">Paid admissions</p>
+        </div>
+        <div class="ed-card ed-stat tone-sun reveal" style="--d:.1s" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="indian-rupee" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ total_revenue|floatformat:'0' }}" data-prefix="₹">₹{{ total_revenue|floatformat:"0" }}</div>
+            <p class="ed-stat-label mt-2">Fees collected</p>
+        </div>
+    </section>
+
+    <!-- ===== Programmes ===== -->
+    <section>
+        <div class="flex items-end justify-between gap-4 mb-4">
+            <div>
+                <h2 class="ed-section-title">Programmes</h2>
+                <p class="ed-section-sub">Open one to admit students and manage its seats.</p>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {% for data in courses_data %}
+            <article class="ed-card ed-card-hover p-6 flex flex-col reveal {% cycle 'tone-iris' 'tone-coral' 'tone-mint' 'tone-sky' 'tone-bloom' 'tone-sun' %}" style="--d:{{ forloop.counter0 }}0ms">
+                <div class="flex items-start justify-between gap-3">
+                    <span class="ed-icon-tile"><i data-lucide="book-open" class="w-5 h-5"></i></span>
+                    <a href="{% url 'campus_manager_export_csv' %}?course_id={{ data.course.id }}" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Download this programme's list" aria-label="Download {{ data.course.name }} list">
+                        <i data-lucide="download" class="w-4 h-4"></i>
                     </a>
                 </div>
-                {% endfor %}
+                <a href="{% url 'campus_manager_course_student_list' data.course.id %}" class="mt-4 font-display font-bold text-lg leading-snug hover:text-primary transition-colors">{{ data.course.name }}</a>
+
+                <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+                    <div class="rounded-2xl py-3" style="background:#F6F4FB">
+                        <dd class="font-display font-bold text-xl">{{ data.total }}</dd>
+                        <dt class="text-[10px] font-bold uppercase tracking-[0.1em] ed-muted mt-0.5">Students</dt>
+                    </div>
+                    <div class="rounded-2xl py-3" style="background:var(--mint-soft)">
+                        <dd class="font-display font-bold text-xl" style="color:#0EA67F">{{ data.paid }}</dd>
+                        <dt class="text-[10px] font-bold uppercase tracking-[0.1em] ed-muted mt-0.5">Paid</dt>
+                    </div>
+                    <div class="rounded-2xl py-3" style="background:{% if data.course.total_seats > 0 and data.course.available_seats <= 0 %}var(--coral-soft){% else %}var(--iris-soft){% endif %}">
+                        {% if data.course.total_seats > 0 %}
+                        <dd class="font-display font-bold text-xl" style="color:{% if data.course.available_seats <= 0 %}#D9432A{% else %}var(--iris){% endif %}">{{ data.course.available_seats }}<span class="text-xs ed-muted">/{{ data.course.total_seats }}</span></dd>
+                        {% else %}
+                        <dd class="font-display font-bold text-sm ed-muted pt-1.5">Not set</dd>
+                        {% endif %}
+                        <dt class="text-[10px] font-bold uppercase tracking-[0.1em] ed-muted mt-0.5">Seats left</dt>
+                    </div>
+                </dl>
+
+                {% if data.course.total_seats > 0 %}
+                <div class="ed-meter mt-4"><span style="width: {% widthratio data.course.occupied_seats data.course.total_seats 100 %}%; max-width:100%"></span></div>
+                {% endif %}
+
+                <div class="mt-5 pt-4 border-t border-dashed border-[color:var(--line-2)] flex items-center justify-between gap-3 mt-auto">
+                    <div>
+                        <p class="ed-kicker">Fees</p>
+                        <p class="font-display font-bold">₹{{ data.revenue|floatformat:"0" }}</p>
+                    </div>
+                    <a href="{% url 'campus_manager_course_student_list' data.course.id %}" class="ed-btn ed-btn-soft ed-btn-sm">Open <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+                </div>
+            </article>
+            {% empty %}
+            <div class="ed-card sm:col-span-2 xl:col-span-3">
+                <div class="ed-empty tone-iris">
+                    <div class="ed-empty-art"><i data-lucide="book-dashed" class="w-8 h-8"></i></div>
+                    <p class="font-display font-bold text-lg" style="color:var(--ink)">No programmes listed for this campus yet</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- ===== Registry ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div>
+                <h2 class="ed-section-title">Every student on campus</h2>
+                <p class="ed-section-sub">All registrations across your programmes, newest first.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <div class="relative w-full sm:w-60">
+                    <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ed-muted pointer-events-none"></i>
+                    <input type="search" class="ed-input ed-input-sm" style="padding-left:2.5rem" placeholder="Filter students" data-table-filter="#campus-registry" aria-label="Filter students">
+                </div>
+                <a href="{% url 'campus_manager_export_csv' %}" class="ed-btn ed-btn-dark ed-btn-sm"><i data-lucide="download" class="w-3.5 h-3.5"></i> Export all</a>
             </div>
         </div>
-
-        <!-- Student List -->
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm overflow-hidden">
-            <div class="px-8 py-6 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <h2 class="text-xl font-black flex items-center gap-3 text-slate-900 dark:text-white">
-                    <i data-lucide="list" class="text-primary"></i> Student Registry
-                </h2>
-                <a href="{% url 'campus_manager_export_csv' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all shadow-md">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export All
-                </a>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 dark:bg-slate-900/50">
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Student & Contact</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Enrolled Course</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Referred By</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Closed By</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Payment Status</th>
-                            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 text-right">Applied Date</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                        {% for app in campus_apps %}
-                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                            <td class="px-8 py-6">
-                                <div class="font-bold text-slate-900 dark:text-white text-lg leading-none mb-1">{{ app.student.name }}</div>
-                                <div class="text-xs text-slate-500 font-medium">{{ app.student.email }} | {{ app.student.phone }}</div>
-                            </td>
-                            <td class="px-8 py-6">
-                                <span class="font-black text-xs text-primary mb-1 block uppercase tracking-wide">{{ app.course.name }}</span>
-                                {% if app.addon_course %}
-                                <div class="text-[10px] text-slate-400 font-bold">+ {{ app.addon_course }}</div>
-                                {% endif %}
-                            </td>
-                            <td class="px-8 py-6">
-                                <div class="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                    {{ app.referred_by.user.username|default:"Direct" }}
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[1000px]" id="campus-registry">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Programme</th>
+                        <th>Referred by</th>
+                        <th>Admitted by</th>
+                        <th>Fee</th>
+                        <th class="text-right">Applied</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in campus_apps %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="ed-avatar" style="width:38px;height:38px;border-radius:12px;font-size:13px;--a1:#FF6A4D;--a2:#FFC93C">{{ app.student.name|make_list|first|upper }}</span>
+                                <div class="min-w-0">
+                                    <span class="block ed-strong">{{ app.student.name }}</span>
+                                    <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
                                 </div>
-                                <div class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Partner Portal</div>
-                            </td>
-                            <td class="px-8 py-6">
-                                {% if app.closed_by %}
-                                <div class="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                    {{ app.closed_by.get_full_name|default:app.closed_by.username }}
-                                </div>
-                                {% else %}
-                                <div class="text-xs text-slate-400 italic font-medium">Not closed yet</div>
-                                {% endif %}
-                            </td>
-                            <td class="px-8 py-6">
-                                {% if app.payment_status == 'Success' %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-black uppercase tracking-widest">
-                                    <i data-lucide="check" class="w-3.5 h-3.5"></i> PAID
-                                </span>
-                                {% elif app.payment_status == 'Pending Verification' %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-black uppercase tracking-widest">
-                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> IN REVIEW
-                                </span>
-                                {% else %}
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-500 rounded-lg text-xs font-black uppercase tracking-widest">
-                                    <i data-lucide="info" class="w-3.5 h-3.5"></i> {{ app.payment_status }}
-                                </span>
-                                {% endif %}
-                            </td>
-                            <td class="px-8 py-6 text-right">
-                                <div class="text-sm font-bold text-slate-900 dark:text-white">{{ app.applied_at|date:"M j, Y" }}</div>
-                                <div class="text-[10px] text-slate-400 font-bold">{{ app.applied_at|time:"g:i A" }}</div>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="6" class="py-16 text-center">
-                                <div class="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-300 dark:text-slate-600 mx-auto mb-4">
-                                    <i data-lucide="inbox" class="w-8 h-8"></i>
-                                </div>
-                                <h3 class="text-lg font-black text-slate-900 dark:text-white mb-1">No Students Found</h3>
-                                <p class="text-slate-500 font-medium">No registrations have been logged for this campus yet.</p>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ app.course.name }}</span>
+                            {% if app.addon_course %}<span class="block text-xs ed-muted mt-1">+ {{ app.addon_course }}</span>{% endif %}
+                        </td>
+                        <td class="font-semibold">{{ app.referred_by.user.username|default:"Direct" }}</td>
+                        <td>{% if app.closed_by %}{{ app.closed_by.get_full_name|default:app.closed_by.username }}{% else %}<span class="ed-muted text-xs">Not yet</span>{% endif %}</td>
+                        <td>
+                            {% if app.payment_status == 'Success' %}<span class="ed-pill tone-mint">Paid</span>
+                            {% elif app.payment_status == 'Pending Verification' %}<span class="ed-pill tone-sun ed-pill-live">Being checked</span>
+                            {% else %}<span class="ed-pill tone-ink">{{ app.payment_status }}</span>{% endif %}
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                            <span class="block text-sm font-semibold">{{ app.applied_at|date:"j M Y" }}</span>
+                            <span class="block text-xs ed-muted">{{ app.applied_at|time:"g:i A" }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr data-filter-skip>
+                        <td colspan="6">
+                            <div class="ed-empty tone-sun">
+                                <div class="ed-empty-art"><i data-lucide="inbox" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No students yet</p>
+                                <p class="text-sm ed-muted mt-1">Registrations for your campus will appear here.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
-    </div>
+    </section>
 </div>
 {% endblock %}

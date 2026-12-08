@@ -1,84 +1,107 @@
 {% extends 'admission_system/base.html' %}
 
-{% block title %}CRE Login - AdmissionPro{% endblock %}
+{% block title %}Sign in &middot; Edmender College Admissions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-art { position: relative; overflow: hidden; border-radius: 36px; background: radial-gradient(120% 120% at 0% 0%, #7C5CFF 0%, #5434F0 40%, #1B1640 100%); color: #fff; }
+    .auth-shape { position: absolute; }
+    .pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-center min-h-[80vh] px-4 py-12">
-    <div
-        class="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 p-8 lg:p-12">
-        <div class="text-center mb-10">
-            <h2
-                class="text-3xl md:text-5xl font-black tracking-tighter text-slate-900 dark:text-white leading-none mb-3">
-                Partner <span class="gradient-text">Login</span>
-            </h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                Access your executive recruitment portal.
-            </p>
+<section class="max-w-[1180px] mx-auto px-6 pt-10 lg:pt-14">
+    <div class="grid lg:grid-cols-2 gap-6 items-stretch">
+        <!-- Art panel -->
+        <div class="auth-art hidden lg:flex flex-col justify-between p-10 min-h-[600px] reveal" aria-hidden="true">
+            <div class="auth-shape -right-16 -top-16 w-72 h-72 ed-blob" style="background:#FF5FA2;opacity:.55"></div>
+            <div class="auth-shape left-10 bottom-36 w-24 h-24 rounded-full ed-float" style="background:#FFC93C"></div>
+            <svg class="auth-shape right-16 bottom-24 w-28 h-28 ed-spin-slow" viewBox="0 0 100 100"><path d="M50 4 L58 42 L96 50 L58 58 L50 96 L42 58 L4 50 L42 42 Z" fill="#5EEAD4"/></svg>
+            <svg class="auth-shape left-[38%] top-[34%] w-40 h-20" viewBox="0 0 160 80"><path d="M4 60 Q 24 8, 44 60 T 84 60 T 124 60 T 156 40" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/></svg>
+
+            <div class="relative">
+                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold uppercase tracking-[0.16em]">Welcome back</span>
+            </div>
+            <div class="relative">
+                <p class="font-serif-i text-5xl leading-[1.05]">Somewhere, a student<br>is waiting to hear<br><span class="text-[#FFC93C]">&ldquo;you&rsquo;re in.&rdquo;</span></p>
+                <p class="mt-6 text-white/70 max-w-sm">Sign in to pick up right where you left off &mdash; your links, referrals and desks are exactly as you left them.</p>
+            </div>
         </div>
 
-        <form method="post" class="space-y-6">
-            {% csrf_token %}
+        <!-- Form panel -->
+        <div class="ed-card p-7 sm:p-10 lg:p-12 flex flex-col justify-center reveal" style="--d:.08s;border-radius:36px">
+            <div class="max-w-md w-full mx-auto">
+                <div class="flex items-center gap-3">
+                    <span class="ed-icon-tile tone-iris"><i data-lucide="key-round" class="w-5 h-5"></i></span>
+                    <span class="ed-kicker">Partner &amp; staff sign in</span>
+                </div>
+                <h1 class="mt-5 font-display font-bold text-4xl md:text-5xl tracking-[-0.04em] leading-[1]">Good to see<br>you <span class="ed-gradient-text">again.</span></h1>
+                <p class="mt-3 ed-sub">Partners, campus managers, finance and leadership all sign in here.</p>
 
-            {% if form.errors %}
-            <div
-                class="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 text-sm font-bold flex items-center gap-3">
-                <i data-lucide="alert-circle" class="w-5 h-5"></i>
-                Invalid credentials.
-            </div>
-            {% endif %}
+                <form method="post" class="ed-form mt-8 space-y-5" novalidate>
+                    {% csrf_token %}
 
-            <div>
-                <label for="id_username"
-                    class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2 px-1">Username</label>
-                <div class="relative">
-                    <input type="text" name="username" id="id_username" required
-                        class="block w-full px-5 py-4 border border-slate-200 dark:border-slate-700 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-medium"
-                        placeholder="john_doe">
+                    {% if form.errors %}
+                    <div class="tone-coral flex items-start gap-3 p-4 rounded-2xl" style="background:var(--coral-soft)" role="alert">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-coral"></i>
+                        <div class="text-sm">
+                            <p class="font-bold" style="color:var(--ink)">That didn&rsquo;t match our records.</p>
+                            <p class="ed-sub">Check your username and password and try again.</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div>
+                        <label for="id_username" class="ed-label">Username</label>
+                        <input type="text" name="username" id="id_username" required autocomplete="username" autofocus
+                            value="{{ form.username.value|default:'' }}" placeholder="e.g. anjali_k">
+                    </div>
+
+                    <div>
+                        <label for="id_password" class="ed-label">Password</label>
+                        <div class="relative">
+                            <input type="password" name="password" id="id_password" required autocomplete="current-password" placeholder="Your password" style="padding-right:3.25rem">
+                            <button type="button" class="pw-toggle ed-btn ed-btn-icon ed-btn-sm" style="background:#F4F2FA;color:var(--ink-2)" data-pw-toggle="id_password" aria-label="Show password">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-4">
+                        <label for="remember_me" class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" name="remember_me" id="remember_me" class="ed-check">
+                            <span class="text-sm font-semibold ed-sub">Keep me signed in for 2 weeks</span>
+                        </label>
+                        <a href="{% url 'support' %}" class="text-sm font-bold text-primary hover:underline underline-offset-4">Forgot?</a>
+                    </div>
+
+                    <button type="submit" class="ed-btn ed-btn-primary ed-btn-lg w-full group">
+                        Sign in <i data-lucide="arrow-right" class="w-5 h-5 transition-transform group-hover:translate-x-1"></i>
+                    </button>
+                </form>
+
+                <div class="mt-8 p-4 rounded-2xl flex items-center justify-between gap-3" style="background:var(--paper-2)">
+                    <p class="text-sm ed-sub">New to Edmender?</p>
+                    <a href="{% url 'register_cre' %}" class="ed-btn ed-btn-ghost ed-btn-sm">Become a partner <i data-lucide="sparkles" class="w-4 h-4 text-coral"></i></a>
                 </div>
             </div>
-
-            <div>
-                <label for="id_password"
-                    class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2 px-1">Password</label>
-                <div class="relative">
-                    <input type="password" name="password" id="id_password" required
-                        class="block w-full px-5 py-4 border border-slate-200 dark:border-slate-700 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-medium"
-                        placeholder="••••••••">
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between px-1">
-                <div class="flex items-center">
-                    <input type="checkbox" name="remember_me" id="remember_me"
-                        class="h-4 w-4 text-primary focus:ring-primary border-slate-300 rounded-lg cursor-pointer">
-                    <label for="remember_me"
-                        class="ml-2 block text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer">
-                        Remember session
-                    </label>
-                </div>
-                <div class="text-xs">
-                    <a href="#"
-                        class="font-black text-primary hover:opacity-80 transition-opacity uppercase tracking-wider">
-                        Recovery?
-                    </a>
-                </div>
-            </div>
-
-            <button type="submit"
-                class="w-full flex justify-center items-center gap-3 py-4 px-6 rounded-2xl shadow-xl shadow-primary/20 text-lg font-black text-white bg-primary hover:scale-[1.02] active:scale-[0.98] transition-all">
-                Sign In
-                <i data-lucide="log-in" class="w-5 h-5"></i>
-            </button>
-        </form>
-
-        <div class="mt-10 pt-8 border-t border-slate-100 dark:border-slate-800 text-center">
-            <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                Not a partner yet?
-                <a href="{% url 'register_cre' %}" class="font-black text-primary hover:underline underline-offset-4">
-                    Join Network
-                </a>
-            </p>
         </div>
     </div>
-</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll('[data-pw-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(btn.getAttribute('data-pw-toggle'));
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            btn.innerHTML = '<i data-lucide="' + (show ? 'eye-off' : 'eye') + '" class="w-4 h-4"></i>';
+            lucide.createIcons();
+        });
+    });
+</script>
 {% endblock %}

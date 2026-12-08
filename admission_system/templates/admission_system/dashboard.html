@@ -1,419 +1,243 @@
 {% extends 'admission_system/base.html' %}
 
-{% block title %}Referral dashboard - AdmissionPro CRE{% endblock %}
+{% block title %}Partner studio &middot; Edmender College Admissions{% endblock %}
 
 {% block extra_css %}
 <style>
-    .rd-surface {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-    }
-
-    .dark .rd-surface {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .rd-chip {
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        background: rgba(15, 23, 42, 0.02);
-    }
-
-    .dark .rd-chip {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(255, 255, 255, 0.03);
-    }
-
-    .rd-stat {
-        border-top: 2px solid transparent;
-    }
-
-    .rd-table thead th {
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #94a3b8;
-    }
-
-    .rd-table tbody tr {
-        border-top: 1px solid rgba(15, 23, 42, 0.06);
-    }
-
-    .dark .rd-table tbody tr {
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .rd-table tbody tr:hover {
-        background: rgba(128, 0, 0, 0.025);
-    }
-
-    .dark .rd-table tbody tr:hover {
-        background: rgba(255, 255, 255, 0.02);
-    }
-
-    .rd-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        padding: 5px 10px 5px 8px;
-        border-radius: 8px;
-    }
-
-    .rd-status-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        flex-shrink: 0;
-    }
-
-    .rd-link-row {
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        transition: border-color 0.2s ease;
-    }
-
-    .dark .rd-link-row {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .rd-link-row:hover {
-        border-color: rgba(128, 0, 0, 0.3);
-    }
-
-    .rd-link-field {
-        background: rgba(15, 23, 42, 0.03);
-        border: 1px solid rgba(15, 23, 42, 0.06);
-    }
-
-    .dark .rd-link-field {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-    }
-
-    .rd-copy-btn {
-        width: 36px;
-        height: 36px;
-        flex-shrink: 0;
-        border: 1px solid rgba(15, 23, 42, 0.1);
-        transition: all 0.15s ease;
-    }
-
-    .dark .rd-copy-btn {
-        border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .rd-copy-btn:hover {
-        background: #800000;
-        color: #fff;
-        border-color: #800000;
-    }
-
-    .rd-copy-btn.copied {
-        background: #059669;
-        color: #fff;
-        border-color: #059669;
-    }
-
-    .scrollbar-hide::-webkit-scrollbar {
-        display: none;
-    }
-
-    .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-    }
-
-    .tabular-nums {
-        font-variant-numeric: tabular-nums;
-    }
+    .link-card { position: relative; overflow: hidden; }
+    .link-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--brand, var(--iris)); }
+    .link-card .link-field { background: #F8F6FD; border: 1px dashed var(--line-2); border-radius: 12px; }
+    .copy-btn.is-copied { background: var(--mint) !important; color: #fff !important; border-color: var(--mint) !important; }
+    .copy-btn.is-copied [data-copy-icon] { animation: ed-pop .4s var(--spring); }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
+<div class="ed-stack">
 
-    <!-- Header -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
-        <div>
-            <h1 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Referral dashboard
-            </h1>
-            <p class="text-slate-500 dark:text-slate-400 mt-1.5">
-                Welcome back, <span class="font-semibold text-slate-700 dark:text-slate-200">{{ user.username }}</span>.
-                Here's where every referral you've sent currently stands.
-            </p>
-        </div>
-
-        <div class="flex items-center gap-3">
-            <div class="rd-chip rounded-xl px-4 py-2.5 flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-full {% if cre_profile.is_approved %}bg-emerald-500{% else %}bg-amber-500{% endif %}"></span>
-                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    {% if cre_profile.is_approved %}Verified partner{% else %}Pending approval{% endif %}
-                </span>
-            </div>
-            <div class="rd-chip rounded-xl px-4 py-2.5 flex items-center gap-2">
-                <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Since {{ user.date_joined|date:"M Y" }}</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Stat strip -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-10">
-        <div class="rd-surface rd-stat rounded-2xl p-6" style="border-top-color:#800000;">
-            <div class="flex items-center justify-between mb-5">
-                <div class="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                    <i data-lucide="users" class="w-4.5 h-4.5"></i>
-                </div>
-                <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
-                </span>
-            </div>
-            <div class="text-3xl font-bold text-slate-900 dark:text-white tabular-nums leading-none mb-1.5">{{ total_referrals }}</div>
-            <div class="text-sm text-slate-500 dark:text-slate-400">Total referrals this period</div>
-        </div>
-
-        <div class="rd-surface rd-stat rounded-2xl p-6" style="border-top-color:#059669;">
-            <div class="flex items-center justify-between mb-5">
-                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                    <i data-lucide="school" class="w-4.5 h-4.5"></i>
-                </div>
-            </div>
-            <div class="text-3xl font-bold text-slate-900 dark:text-white tabular-nums leading-none mb-1.5">{{ colleges.count }}</div>
-            <div class="text-sm text-slate-500 dark:text-slate-400">Institutions you're assigned to</div>
-        </div>
-
-        <div class="rd-surface rd-stat rounded-2xl p-6 flex flex-col justify-between" style="border-top-color:#FDB913;">
-            <div class="flex items-center gap-3 mb-3">
-                <div class="w-9 h-9 rounded-lg bg-amber-400/15 text-amber-600 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="life-buoy" class="w-4.5 h-4.5"></i>
-                </div>
-                <div>
-                    <div class="text-sm font-semibold text-slate-900 dark:text-white leading-tight">Need a hand?</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400">Your success manager is on call.</div>
-                </div>
-            </div>
-            <a href="mailto:support@admissionpro.com"
-                class="inline-flex items-center justify-center gap-2 h-9 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary transition-colors">
-                Contact support <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-            </a>
-        </div>
-    </div>
-
-    <!-- Referral Engine -->
-    <div class="rd-surface rounded-2xl p-6 lg:p-7 mb-8">
-        <div class="flex items-center justify-between gap-4 mb-6">
+    <!-- ===== Head ===== -->
+    <section class="ed-head reveal">
+        <svg class="ed-head-art" viewBox="0 0 340 340" aria-hidden="true">
+            <circle cx="210" cy="140" r="110" fill="#EFEBFF"/>
+            <circle cx="150" cy="210" r="60" fill="#FFEDE8"/>
+            <path d="M190 70 L198 108 L236 116 L198 124 L190 162 L182 124 L144 116 L182 108 Z" fill="#FFC93C" class="ed-wiggle" style="transform-origin:190px 116px"/>
+            <circle cx="270" cy="230" r="14" fill="#14C79A"/>
+        </svg>
+        <div class="ed-head-body flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Referral engine</h3>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Your unique tracking link for each assigned institution &mdash; grab one and share it.</p>
+                <span class="ed-eyebrow tone-iris">Partner studio</span>
+                <h1 class="ed-title mt-3">Your referrals, <span class="font-serif-i text-primary">all in one place.</span></h1>
+                <p class="ed-sub mt-2 max-w-xl">Welcome back, <strong class="text-[color:var(--ink)]">{{ user.username }}</strong>. Share a campus link, then watch each student&rsquo;s journey unfold right here.</p>
             </div>
-            <span class="rd-chip rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap flex-shrink-0">{{ colleges.count }} institution{{ colleges.count|pluralize }}</span>
+            <div class="flex flex-wrap items-center gap-2">
+                {% if cre_profile.is_approved %}
+                <span class="ed-pill tone-mint ed-pill-live">Verified partner</span>
+                {% else %}
+                <span class="ed-pill tone-sun">Awaiting approval</span>
+                {% endif %}
+                <span class="ed-pill tone-ink no-dot"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> Partner since {{ user.date_joined|date:"M Y" }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Stats ===== -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="ed-card ed-stat tone-iris reveal">
+            <div class="flex items-center justify-between">
+                <span class="ed-icon-tile"><i data-lucide="users-round" class="w-5 h-5"></i></span>
+                <span class="ed-pill tone-mint ed-pill-live" style="font-size:11px">Live</span>
+            </div>
+            <div class="ed-stat-value mt-6" data-count="{{ total_referrals }}">{{ total_referrals }}</div>
+            <p class="ed-stat-label mt-2">Referrals this academic year</p>
+        </div>
+        <div class="ed-card ed-stat tone-coral reveal" style="--d:.06s">
+            <span class="ed-icon-tile"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-6" data-count="{{ colleges.count }}">{{ colleges.count }}</div>
+            <p class="ed-stat-label mt-2">Campuses you represent</p>
+        </div>
+        <div class="ed-card tone-mint p-5 flex flex-col justify-between gap-5 reveal relative overflow-hidden sm:col-span-2 xl:col-span-1" style="--d:.12s;background:linear-gradient(150deg,#fff 40%,#DDF8EF)">
+            <div class="flex items-start gap-3">
+                <span class="ed-icon-tile"><i data-lucide="life-buoy" class="w-5 h-5"></i></span>
+                <div>
+                    <p class="font-display font-bold text-lg leading-tight">Need a hand?</p>
+                    <p class="text-sm ed-sub">A real person on our team is a message away.</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="mailto:admissions@edmender.com" class="ed-btn ed-btn-ghost ed-btn-sm"><i data-lucide="mail" class="w-4 h-4"></i> Email us</a>
+                <a href="{% url 'support' %}" class="ed-btn ed-btn-soft tone-mint ed-btn-sm">Help centre <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Campus links ===== -->
+    <section class="ed-card reveal">
+        <div class="ed-card-head">
+            <div>
+                <h2 class="ed-section-title flex items-center gap-2"><i data-lucide="link-2" class="w-5 h-5 text-bloom"></i> Your campus links</h2>
+                <p class="ed-section-sub">One personal link per campus. Copy it and share it anywhere &mdash; every application is credited to you.</p>
+            </div>
+            <span class="ed-tag">{{ colleges.count }} campus{{ colleges.count|pluralize:"es" }}</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
             {% for college in colleges %}
-            <div class="rd-link-row p-4">
-                <div class="flex items-center gap-3 mb-3">
-                    <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex-shrink-0 p-1.5 overflow-hidden">
+            <article class="link-card ed-card ed-card-hover p-5" style="--brand: {{ college.theme_color|default:'#6C4DFF' }}">
+                <div class="flex items-center gap-3">
+                    <div class="ed-logo-tile">
                         {% if college.logo_url %}
-                        <img src="{{ college.logo_url }}" alt="{{ college.name }}" class="w-full h-full object-contain">
+                        <img src="{{ college.logo_url }}" alt="{{ college.name }} logo">
                         {% else %}
-                        <div class="w-full h-full rounded flex items-center justify-center text-white" style="background: {{ college.theme_color|default:'#800000' }}">
-                            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                        </div>
+                        <span class="w-full h-full rounded-lg grid place-items-center text-white" style="background: {{ college.theme_color|default:'#6C4DFF' }}"><i data-lucide="graduation-cap" class="w-4 h-4"></i></span>
                         {% endif %}
                     </div>
-                    <span class="text-sm font-semibold text-slate-900 dark:text-white leading-tight truncate">{{ college.name }}</span>
+                    <div class="min-w-0">
+                        <p class="font-bold leading-tight truncate" style="color:var(--ink)">{{ college.name }}</p>
+                        <p class="text-xs ed-muted mt-0.5">Personal application link</p>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <code class="rd-link-field flex-1 min-w-0 block text-[11px] text-slate-500 dark:text-slate-400 px-3 py-2.5 rounded-lg truncate"
-                        id="link-{{ college.id }}">{{ base_url }}{% url 'apply_admission' college.slug cre_profile.user.username cre_profile.cre_id %}</code>
-                    <button type="button"
-                        class="rd-copy-btn rounded-lg flex items-center justify-center text-slate-500"
-                        onclick="copyLink('link-{{ college.id }}', this)"
-                        aria-label="Copy referral link for {{ college.name }}">
-                        <i data-lucide="copy" class="w-4 h-4"></i>
+                <code class="link-field block mt-4 px-3 py-2.5 text-[11.5px] ed-sub truncate" id="link-{{ college.id }}">{{ base_url }}{% url 'apply_admission' college.slug cre_profile.user.username cre_profile.cre_id %}</code>
+
+                <div class="mt-3 flex gap-2">
+                    <button type="button" class="copy-btn ed-btn ed-btn-dark ed-btn-sm flex-1"
+                        onclick="edCopy(document.getElementById('link-{{ college.id }}').innerText.trim(), this)"
+                        aria-label="Copy application link for {{ college.name }}">
+                        <i data-lucide="copy" class="w-4 h-4" data-copy-icon></i> <span data-copy-label>Copy link</span>
                     </button>
+                    <a class="ed-btn ed-btn-ghost ed-btn-sm ed-btn-icon" target="_blank" rel="noopener"
+                        href="https://wa.me/?text={{ base_url|urlencode }}{% filter urlencode %}{% url 'apply_admission' college.slug cre_profile.user.username cre_profile.cre_id %}{% endfilter %}"
+                        title="Share on WhatsApp" aria-label="Share {{ college.name }} link on WhatsApp">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </a>
+                    <a class="ed-btn ed-btn-ghost ed-btn-sm ed-btn-icon" target="_blank" rel="noopener"
+                        href="{% url 'apply_admission' college.slug cre_profile.user.username cre_profile.cre_id %}"
+                        title="Preview the application page" aria-label="Preview {{ college.name }} application page">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                    </a>
                 </div>
-            </div>
+            </article>
             {% empty %}
-            <div class="sm:col-span-2 xl:col-span-3 flex flex-col items-center text-center gap-3 py-10">
-                <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                    <i data-lucide="link-2" class="w-5 h-5 text-slate-400"></i>
-                </div>
-                <p class="text-sm text-slate-500 dark:text-slate-400">No institutions assigned to you yet. Reach out to your success manager.</p>
+            <div class="md:col-span-2 2xl:col-span-3 ed-empty tone-coral">
+                <div class="ed-empty-art"><i data-lucide="link-2-off" class="w-8 h-8"></i></div>
+                <p class="font-display font-bold text-lg" style="color:var(--ink)">No campuses assigned yet</p>
+                <p class="text-sm ed-sub max-w-sm">Once an administrator assigns campuses to you, your personal links will appear here. Questions? Reach out through the Help centre.</p>
             </div>
             {% endfor %}
         </div>
-    </div>
+    </section>
 
-    <!-- Enrollment Stream -->
-    <div class="rd-surface rounded-2xl overflow-hidden">
-        <div class="px-6 lg:px-7 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+    <!-- ===== Referral stream ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
             <div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Enrollment stream</h3>
-                <p class="text-xs text-slate-400 mt-0.5">Live application pipeline, most recent first</p>
+                <h2 class="ed-section-title flex items-center gap-2"><i data-lucide="waves" class="w-5 h-5 text-primary"></i> Referral stream</h2>
+                <p class="ed-section-sub">Every student who applied through your links &mdash; newest first.</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ed-muted pointer-events-none"></i>
+                <input type="search" class="ed-input ed-input-sm" style="padding-left:2.5rem" placeholder="Find a student or campus" data-table-filter="#referral-table" aria-label="Filter referrals">
             </div>
         </div>
 
-        <div class="overflow-x-auto scrollbar-hide">
-            <table class="rd-table w-full text-left min-w-[640px]">
-                        <thead>
-                            <tr>
-                                <th class="px-6 lg:px-7 py-3.5">Candidate</th>
-                                <th class="px-6 lg:px-7 py-3.5">Institution</th>
-                                <th class="px-6 lg:px-7 py-3.5">Program</th>
-                                <th class="px-6 lg:px-7 py-3.5">Referred by</th>
-                                <th class="px-6 lg:px-7 py-3.5">Closed by</th>
-                                <th class="px-6 lg:px-7 py-3.5">Applied</th>
-                                <th class="px-6 lg:px-7 py-3.5 text-right">Commission</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for referral in referrals %}
-                            <tr>
-                                <td class="px-6 lg:px-7 py-4">
-                                    <div class="font-semibold text-slate-900 dark:text-white text-sm">{{ referral.student.name }}</div>
-                                    <div class="text-xs text-slate-400">{{ referral.student.email }}</div>
-                                </td>
-                                <td class="px-6 lg:px-7 py-4">
-                                    <div class="flex items-center gap-2.5 text-sm text-slate-600 dark:text-slate-300">
-                                        <span class="w-2 h-2 rounded-full flex-shrink-0" style="background: {{ referral.college.theme_color|default:'#800000' }}"></span>
-                                        {{ referral.college.name }}
-                                    </div>
-                                </td>
-                                <td class="px-6 lg:px-7 py-4">
-                                    <span class="inline-flex px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                        {{ referral.course.name }}
-                                    </span>
-                                </td>
-                                <td class="px-6 lg:px-7 py-4 text-sm text-slate-600 dark:text-slate-300">
-                                    {% if referral.referred_by %}{{ referral.referred_by.user.username }}{% else %}Direct{% endif %}
-                                </td>
-                                <td class="px-6 lg:px-7 py-4 text-sm text-slate-600 dark:text-slate-300">
-                                    {{ referral.source|default:"-" }}
-                                </td>
-                                <td class="px-6 lg:px-7 py-4 text-xs text-slate-400">{{ referral.applied_at|date:"M d, Y" }}</td>
-                                <td class="px-6 lg:px-7 py-4 text-right">
-                                    {% if referral.eligible_for_commission %}
-                                        {% if referral.commission_status == 'Not Applied' %}
-                                        <form method="post" action="{% url 'cre_apply_commission' referral.id %}" class="inline"
-                                            onsubmit="return confirm('Apply for commission on {{ referral.student.name|escapejs }}? This will be sent to the Finance team for review.');">
-                                            {% csrf_token %}
-                                            <button type="submit"
-                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary/90 transition-colors">
-                                                <i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Apply for commission
-                                            </button>
-                                        </form>
-                                        {% elif referral.commission_status == 'Pending' %}
-                                        <span class="rd-status bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
-                                            <span class="rd-status-dot bg-amber-500"></span> Pending review
-                                        </span>
-                                        {% elif referral.commission_status == 'Finance Approved' %}
-                                        <span class="rd-status bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
-                                            <span class="rd-status-dot bg-blue-500"></span> With executive
-                                        </span>
-                                        {% elif referral.commission_status == 'Approved' %}
-                                        <span class="rd-status bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-                                            <span class="rd-status-dot bg-emerald-500"></span> Approved
-                                        </span>
-                                        {% elif referral.commission_status == 'Settled' %}
-                                        <div class="inline-flex items-center gap-2">
-                                            <span class="rd-status bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400">
-                                                <span class="rd-status-dot bg-violet-500"></span> Settled
-                                            </span>
-                                            {% if referral.commission_receipt %}
-                                            <a href="{{ referral.commission_receipt.url }}" target="_blank"
-                                                class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="View payment receipt">
-                                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                            </a>
-                                            {% endif %}
-                                        </div>
-                                        {% elif referral.commission_status == 'Rejected' %}
-                                        <div class="inline-flex items-center gap-2">
-                                            <span class="rd-status bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
-                                                <span class="rd-status-dot bg-rose-500"></span> Rejected
-                                            </span>
-                                            <form method="post" action="{% url 'cre_apply_commission' referral.id %}" class="inline"
-                                                onsubmit="return confirm('Re-apply for commission on {{ referral.student.name|escapejs }}?');">
-                                                {% csrf_token %}
-                                                <button type="submit" title="Re-apply"
-                                                    class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                        {% endif %}
-                                    {% else %}
-                                    <span class="text-sm text-slate-300 dark:text-slate-600">&mdash;</span>
+        <div class="ed-table-wrap scrollbar-hide">
+            <table class="ed-table min-w-[820px]" id="referral-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Campus</th>
+                        <th>Programme</th>
+                        <th>Referred by</th>
+                        <th>Closed by</th>
+                        <th>Applied</th>
+                        <th class="text-right">Commission</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for referral in referrals %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="ed-avatar" style="width:36px;height:36px;border-radius:12px;font-size:13px">{{ referral.student.name|make_list|first|upper }}</span>
+                                <div class="min-w-0">
+                                    <div class="ed-strong">{{ referral.student.name }}</div>
+                                    <div class="text-xs ed-muted">{{ referral.student.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="inline-flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ referral.college.theme_color|default:'#6C4DFF' }}"></span>
+                                {{ referral.college.name }}
+                            </span>
+                        </td>
+                        <td><span class="ed-tag">{{ referral.course.name }}</span></td>
+                        <td>{% if referral.referred_by %}{{ referral.referred_by.user.username }}{% else %}<span class="ed-muted">Direct</span>{% endif %}</td>
+                        <td>{{ referral.source|default:"—" }}</td>
+                        <td class="whitespace-nowrap ed-muted text-xs">{{ referral.applied_at|date:"d M Y" }}</td>
+                        <td class="text-right">
+                            {% if referral.eligible_for_commission %}
+                                {% if referral.commission_status == 'Not Applied' %}
+                                <form method="post" action="{% url 'cre_apply_commission' referral.id %}" class="inline"
+                                    onsubmit="return confirm('Apply for commission on {{ referral.student.name|escapejs }}? This goes to the Finance team for review.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm">
+                                        <i data-lucide="hand-coins" class="w-4 h-4"></i> Apply
+                                    </button>
+                                </form>
+                                {% elif referral.commission_status == 'Pending' %}
+                                <span class="ed-pill tone-sun">With finance</span>
+                                {% elif referral.commission_status == 'Finance Approved' %}
+                                <span class="ed-pill tone-sky">With executive</span>
+                                {% elif referral.commission_status == 'Approved' %}
+                                <span class="ed-pill tone-mint">Approved</span>
+                                {% elif referral.commission_status == 'Settled' %}
+                                <span class="inline-flex items-center gap-2">
+                                    <span class="ed-pill tone-iris">Settled</span>
+                                    {% if referral.commission_receipt %}
+                                    <a href="{{ referral.commission_receipt.url }}" target="_blank" rel="noopener" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="View payment receipt" aria-label="View payment receipt">
+                                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                                    </a>
                                     {% endif %}
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="7" class="px-8 py-24 text-center">
-                                    <div class="flex flex-col items-center gap-4">
-                                        <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                                            <i data-lucide="inbox" class="w-5 h-5 text-slate-400"></i>
-                                        </div>
-                                        <div>
-                                            <p class="font-semibold text-slate-600 dark:text-slate-300">No referrals yet</p>
-                                            <p class="text-sm text-slate-400 mt-1">Share a link from the Referral engine to start your pipeline.</p>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                                </span>
+                                {% elif referral.commission_status == 'Rejected' %}
+                                <span class="inline-flex items-center gap-2">
+                                    <span class="ed-pill tone-coral">Not approved</span>
+                                    <form method="post" action="{% url 'cre_apply_commission' referral.id %}" class="inline"
+                                        onsubmit="return confirm('Re-apply for commission on {{ referral.student.name|escapejs }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Re-apply" aria-label="Re-apply for commission">
+                                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                        </button>
+                                    </form>
+                                </span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-xs ed-muted">Not yet eligible</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr data-filter-skip>
+                        <td colspan="7">
+                            <div class="ed-empty tone-iris">
+                                <div class="ed-empty-art"><i data-lucide="sprout" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">Your stream is waiting for its first drop</p>
+                                <p class="text-sm ed-sub max-w-sm">Copy a campus link above and share it with a student. Their application will appear here the moment it&rsquo;s submitted.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    function copyLink(elementId, btn) {
-        const linkText = document.getElementById(elementId).innerText.trim();
-        const icon = btn.querySelector('[data-lucide]');
-
-        const showSuccess = () => {
-            icon.setAttribute('data-lucide', 'check');
-            lucide.createIcons();
-            btn.classList.add('copied');
-            setTimeout(() => {
-                const currentIcon = btn.querySelector('[data-lucide], svg.lucide');
-                if (currentIcon) {
-                    currentIcon.setAttribute('data-lucide', 'copy');
-                    lucide.createIcons();
-                }
-                btn.classList.remove('copied');
-            }, 2000);
-        };
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(linkText).then(showSuccess).catch(() => fallbackCopy(linkText, showSuccess));
-        } else {
-            fallbackCopy(linkText, showSuccess);
-        }
-    }
-
-    function fallbackCopy(text, callback) {
-        const textArea = document.createElement("textarea");
-        textArea.value = text;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-9999px";
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        try {
-            if (document.execCommand('copy')) callback();
-        } catch (err) {
-            console.error('Fallback copy failed', err);
-        }
-        document.body.removeChild(textArea);
-    }
+    // Kept for backwards compatibility with any old inline handlers.
+    function copyLink(elementId, btn) { edCopy(document.getElementById(elementId).innerText.trim(), btn); }
 </script>
 {% endblock %}

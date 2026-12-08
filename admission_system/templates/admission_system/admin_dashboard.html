@@ -1,324 +1,213 @@
 {% extends 'admission_system/base.html' %}
 
-{% block title %}Admin Control Center - AdmissionPro{% endblock %}
+{% block title %}Mission control &middot; Edmender Admin HQ{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50/50 dark:bg-slate-900/50 py-8 lg:py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-7xl mx-auto space-y-10">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-8">
-            <div class="flex flex-col gap-3">
-                <h1
-                    class="text-4xl md:text-5xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">
-                    Admin <span class="text-primary italic">Control Center</span>
-                </h1>
-                <p class="text-slate-500 dark:text-slate-400 font-medium">Platform-wide overview and partner management
-                </p>
+<div class="ed-stack">
+
+    <!-- ===== Head ===== -->
+    <section class="ed-head reveal">
+        <svg class="ed-head-art" viewBox="0 0 340 340" aria-hidden="true">
+            <g class="ed-spin-slow" style="transform-origin:200px 150px">
+                <circle cx="200" cy="150" r="110" fill="none" stroke="#E4DCFF" stroke-width="2" stroke-dasharray="4 8"/>
+                <circle cx="200" cy="40" r="12" fill="#FF6A4D"/>
+                <circle cx="310" cy="150" r="9" fill="#14C79A"/>
+            </g>
+            <circle cx="200" cy="150" r="60" fill="#EFEBFF"/>
+            <circle cx="200" cy="150" r="26" fill="#6C4DFF"/>
+        </svg>
+        <div class="ed-head-body flex flex-col xl:flex-row xl:items-end justify-between gap-6">
+            <div>
+                <span class="ed-eyebrow tone-iris">Admin HQ</span>
+                <h1 class="ed-title mt-3">Mission <span class="font-serif-i text-primary">control.</span></h1>
+                <p class="ed-sub mt-2 max-w-xl">Every partner, campus and application across Edmender &mdash; approve people, assign campuses and keep the whole network healthy.</p>
             </div>
-            <div class="flex flex-wrap gap-4">
-                <a href="{% url 'admin_college_list' %}"
-                    class="h-12 px-6 rounded-xl bg-primary/10 text-primary text-sm font-black flex items-center gap-2 hover:bg-primary hover:text-white transition-all shadow-sm">
-                    <i data-lucide="school" class="w-4 h-4"></i>
-                    Manage Institutions
-                </a>
-                <a href="{% url 'admin_export_csv' %}?type=students"
-                    class="h-12 px-6 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-black flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                    <i data-lucide="download" class="w-4 h-4 text-primary"></i>
-                    Export Students
-                </a>
-                <a href="{% url 'admin_staff_users' %}"
-                    class="h-12 px-6 rounded-xl bg-primary/10 text-primary text-sm font-black flex items-center gap-2 hover:bg-primary hover:text-white transition-all">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                    Staff Users
-                </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{% url 'admin_college_list' %}" class="ed-btn ed-btn-soft tone-iris"><i data-lucide="landmark" class="w-4 h-4"></i> Institutions</a>
+                <a href="{% url 'admin_staff_users' %}" class="ed-btn ed-btn-soft tone-coral"><i data-lucide="contact" class="w-4 h-4"></i> Team &amp; roles</a>
+                <a href="{% url 'admin_export_csv' %}?type=students" class="ed-btn ed-btn-dark"><i data-lucide="download" class="w-4 h-4"></i> Export students</a>
             </div>
         </div>
+    </section>
 
-        <!-- Pending Approvals Alert -->
-        {% if pending_count > 0 %}
-        <div class="animate-in fade-in slide-in-from-top-4 duration-700">
-            <div
-                class="bg-amber-50 dark:bg-amber-900/10 border-2 border-amber-100 dark:border-amber-900/20 rounded-[2.5rem] p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-8 group">
-                <div class="flex items-center gap-6">
-                    <div
-                        class="w-16 h-16 rounded-[1.25rem] bg-amber-100 dark:bg-amber-800/30 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <i data-lucide="user-check" class="w-8 h-8"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-1">New Partner Registrations
-                        </h3>
-                        <p class="text-amber-700 dark:text-amber-400 font-medium">There are <span class="font-black">{{ pending_count }}</span> associate partners awaiting account activation.</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-3">
-                    <a href="#partner-network"
-                        class="h-14 px-8 bg-amber-600 text-white font-black rounded-2xl flex items-center gap-2 hover:bg-amber-700 transition-all shadow-lg shadow-amber-600/20 active:scale-95">
-                        Review Now <i data-lucide="arrow-down" class="w-4 h-4"></i>
-                    </a>
-                </div>
+    <!-- ===== Pending approvals ===== -->
+    {% if pending_count > 0 %}
+    <section class="reveal relative overflow-hidden rounded-[26px] p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5" style="background:linear-gradient(110deg,#FFF6D9,#FFE9C7 60%,#FFE0D6)">
+        <svg class="absolute right-6 -top-6 w-24 h-24 ed-spin-slow opacity-70" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L58 42 L96 50 L58 58 L50 96 L42 58 L4 50 L42 42 Z" fill="#FFC93C"/></svg>
+        <div class="relative flex items-center gap-4">
+            <span class="w-14 h-14 rounded-2xl grid place-items-center bg-white shadow-sm"><i data-lucide="user-round-check" class="w-7 h-7" style="color:#E0A100"></i></span>
+            <div>
+                <p class="font-display font-bold text-xl">{{ pending_count }} new partner{{ pending_count|pluralize }} waiting to say hello</p>
+                <p class="text-sm ed-sub">Review their details and switch them on so they can start sharing campus links.</p>
             </div>
         </div>
-        {% endif %}
+        <a href="#partner-network" class="relative ed-btn ed-btn-dark">Review now <i data-lucide="arrow-down" class="w-4 h-4"></i></a>
+    </section>
+    {% endif %}
 
-        <!-- Metrics Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div
-                class="glass-card p-8 rounded-[2.5rem] shadow-sm flex flex-col justify-between transition-all hover:shadow-xl group border-l-4 border-l-primary">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 leading-none">Total
-                        Associate Partners</span>
-                    <div
-                        class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:rotate-6 transition-transform">
-                        <i data-lucide="briefcase" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <div class="text-5xl font-black text-slate-900 dark:text-white leading-none">{{ total_cres }}</div>
+    <!-- ===== Metrics ===== -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="ed-card ed-stat tone-iris reveal">
+            <span class="ed-icon-tile"><i data-lucide="megaphone" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-6" data-count="{{ total_cres }}">{{ total_cres }}</div>
+            <p class="ed-stat-label mt-2">Admission partners</p>
+        </div>
+        <div class="ed-card ed-stat tone-coral reveal" style="--d:.05s">
+            <span class="ed-icon-tile"><i data-lucide="backpack" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-6" data-count="{{ total_students }}">{{ total_students }}</div>
+            <p class="ed-stat-label mt-2">Students enrolled</p>
+        </div>
+        <a href="{% url 'admin_college_list' %}" class="ed-card ed-card-hover ed-stat tone-mint reveal group" style="--d:.1s">
+            <div class="flex items-center justify-between">
+                <span class="ed-icon-tile"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+                <span class="text-xs font-bold text-mint inline-flex items-center gap-1 transition-all group-hover:gap-2">Manage <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+            <div class="ed-stat-value mt-6" data-count="{{ total_colleges }}">{{ total_colleges }}</div>
+            <p class="ed-stat-label mt-2">Partner campuses</p>
+        </a>
+        <div class="ed-card ed-stat tone-sky reveal" style="--d:.15s">
+            <span class="ed-icon-tile"><i data-lucide="file-stack" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-6" data-count="{{ total_applications }}">{{ total_applications }}</div>
+            <p class="ed-stat-label mt-2">Applications received</p>
+        </div>
+    </section>
+
+    <!-- ===== Partner network ===== -->
+    <section class="ed-card overflow-hidden reveal" id="partner-network" style="scroll-margin-top:100px">
+        <div class="ed-card-head">
+            <div>
+                <h2 class="ed-section-title flex items-center gap-2">
+                    Partner network
+                    {% if pending_count > 0 %}<span class="ed-pill tone-sun ed-pill-live" style="font-size:11px">{{ pending_count }} pending</span>{% endif %}
+                </h2>
+                <p class="ed-section-sub">Approve, pause and assign campuses to every admission partner.</p>
             </div>
 
-            <div
-                class="glass-card p-8 rounded-[2.5rem] shadow-sm flex flex-col justify-between transition-all hover:shadow-xl group border-l-4 border-l-secondary">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 leading-none">Student
-                        Enrolments</span>
-                    <div
-                        class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center group-hover:rotate-6 transition-transform">
-                        <i data-lucide="user-plus" class="w-5 h-5"></i>
-                    </div>
+            <form method="get" class="ed-form flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                <div class="relative flex-1 min-w-[200px] lg:w-64">
+                    <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ed-muted pointer-events-none"></i>
+                    <input type="text" name="search" placeholder="Name or email" value="{{ search_query }}" class="ed-input-sm" style="padding-left:2.5rem;min-height:40px" aria-label="Search partners">
                 </div>
-                <div class="text-5xl font-black text-slate-900 dark:text-white leading-none">{{ total_students }}</div>
-            </div>
-
-            <a href="{% url 'admin_college_list' %}"
-                class="glass-card p-8 rounded-[2.5rem] shadow-sm flex flex-col justify-between transition-all hover:shadow-xl hover:-translate-y-1 group border-l-4 border-l-secondary cursor-pointer">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 leading-none">Global
-                        Institutions</span>
-                    <div
-                        class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center group-hover:rotate-6 transition-transform">
-                        <i data-lucide="school" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <div class="flex items-end justify-between">
-                    <div class="text-5xl font-black text-slate-900 dark:text-white leading-none">{{ total_colleges }}
-                    </div>
-                    <div
-                        class="text-[10px] font-black uppercase tracking-widest text-amber-600 flex items-center gap-1 group-hover:gap-2 transition-all">
-                        Manage <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                    </div>
-                </div>
-            </a>
-
-            <div
-                class="glass-card p-8 rounded-[2.5rem] shadow-sm flex flex-col justify-between transition-all hover:shadow-xl group border-l-4 border-l-purple-500">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 leading-none">Live
-                        Applications</span>
-                    <div
-                        class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center group-hover:rotate-6 transition-transform">
-                        <i data-lucide="file-text" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <div class="text-5xl font-black text-slate-900 dark:text-white leading-none">{{ total_applications }}
-                </div>
-            </div>
+                <select name="college" class="ed-input-sm" style="min-height:40px;width:auto;padding-right:2.25rem" aria-label="Filter by campus">
+                    <option value="">All campuses</option>
+                    {% for college in all_colleges %}
+                    <option value="{{ college.id }}" {% if selected_college == college.id %}selected{% endif %}>{{ college.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm" style="height:40px"><i data-lucide="filter" class="w-4 h-4"></i> Filter</button>
+                {% if search_query or selected_college %}
+                <a href="{% url 'admin_dashboard' %}" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" style="height:40px;width:40px" title="Clear filters" aria-label="Clear filters"><i data-lucide="x" class="w-4 h-4"></i></a>
+                {% endif %}
+            </form>
         </div>
 
-        <div class="space-y-8">
-            <!-- CRE Management Section -->
-            <div class="w-full space-y-6">
-                <div
-                    class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/10 flex flex-col md:flex-row items-center justify-between gap-4"
-                        id="partner-network">
-                        <h2 class="text-xl font-bold flex items-center gap-2">
-                            Partner Network
-                            {% if pending_count > 0 %}
-                            <span
-                                class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black animate-pulse uppercase tracking-tighter">
-                                {{ pending_count }} Pending
-                            </span>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[880px]">
+                <thead>
+                    <tr>
+                        <th>Partner</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th>Assigned campuses</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cre in all_cres %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'admin_cre_detail' pk=cre.id %}" class="flex items-center gap-3 group">
+                                <span class="ed-avatar" style="width:38px;height:38px;border-radius:12px;font-size:14px">{{ cre.user.username|make_list|first|upper }}</span>
+                                <span class="min-w-0">
+                                    <span class="block ed-strong group-hover:text-primary transition-colors">{{ cre.user.username }}</span>
+                                    <span class="block text-xs ed-muted">{{ cre.user.email }}</span>
+                                </span>
+                            </a>
+                        </td>
+                        <td class="whitespace-nowrap">{{ cre.phone|default:"—" }}</td>
+                        <td>
+                            {% if cre.is_approved %}
+                            <span class="ed-pill tone-mint">Active</span>
+                            {% else %}
+                            <span class="ed-pill tone-sun ed-pill-live">Pending</span>
                             {% endif %}
-                        </h2>
+                        </td>
+                        <td>
+                            <div class="flex flex-wrap gap-1.5 max-w-md">
+                                {% for col in cre.allocated_colleges.all %}
+                                <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ col.name }}</span>
+                                {% empty %}
+                                <span class="text-xs ed-muted italic">None yet</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <button type="button" onclick="document.getElementById('modal-{{ cre.id }}').showModal()" class="ed-btn ed-btn-ghost ed-btn-sm">
+                                    <i data-lucide="map-pin-plus" class="w-4 h-4"></i> Assign
+                                </button>
 
-                        <form method="get" class="flex flex-wrap items-center gap-3">
-                            <div class="relative group">
-                                <i data-lucide="search"
-                                    class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors"></i>
-                                <input type="text" name="search" placeholder="Search by name, email..."
-                                    value="{{ search_query }}"
-                                    class="h-11 pl-11 pr-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all w-full md:w-64">
+                                <form action="{% url 'admin_approve_cre' %}" method="post" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="cre_id" value="{{ cre.id }}">
+                                    {% if cre.is_approved %}
+                                    <input type="hidden" name="action" value="suspend">
+                                    <button type="submit" class="ed-btn ed-btn-soft tone-sun ed-btn-sm"><i data-lucide="pause" class="w-4 h-4"></i> Pause</button>
+                                    {% else %}
+                                    <input type="hidden" name="action" value="approve">
+                                    <button type="submit" class="ed-btn ed-btn-mint ed-btn-sm"><i data-lucide="check" class="w-4 h-4"></i> Approve</button>
+                                    {% endif %}
+                                </form>
                             </div>
 
-                            <select name="college"
-                                class="h-11 pl-4 pr-10 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all font-medium">
-                                <option value="">All Institutions</option>
-                                {% for college in all_colleges %}
-                                <option value="{{ college.id }}" {% if selected_college == college.id %}selected{% endif %}>{{ college.name }}</option>
-                                {% endfor %}
-                            </select>
-                            <button type="submit"
-                                class="h-11 px-6 bg-primary text-white text-sm font-black rounded-xl hover:opacity-95 transition-all shadow-md shadow-primary/10">Filter</button>
-
-                            {% if search_query or selected_college %}
-                            <a href="{% url 'admin_dashboard' %}"
-                                class="h-11 px-4 text-slate-400 hover:text-red-500 transition-colors flex items-center justify-center">
-                                <i data-lucide="x-circle" class="w-5 h-5"></i>
-                            </a>
-                            {% endif %}
-                        </form>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left">
-                            <thead
-                                class="bg-slate-50 dark:bg-slate-900/20 text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
-                                <tr>
-                                    <th class="px-6 py-4">CRE Partner</th>
-                                    <th class="px-6 py-4">Phone</th>
-                                    <th class="px-6 py-4">Status</th>
-                                    <th class="px-6 py-4">Allocated Colleges</th>
-                                    <th class="px-6 py-4">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                                {% for cre in all_cres %}
-                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/10 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div
-                                            class="font-bold text-slate-900 dark:text-white hover:text-primary transition-colors">
-                                            <a href="{% url 'admin_cre_detail' pk=cre.id %}">{{ cre.user.username }}</a>
+                            <!-- Assign campuses dialog -->
+                            <dialog id="modal-{{ cre.id }}" class="ed-dialog text-left" aria-labelledby="modal-title-{{ cre.id }}">
+                                <div class="p-6 sm:p-7">
+                                    <div class="flex items-start justify-between gap-4">
+                                        <div class="flex items-center gap-3">
+                                            <span class="ed-icon-tile tone-iris"><i data-lucide="map-pin-plus" class="w-5 h-5"></i></span>
+                                            <div>
+                                                <h3 id="modal-title-{{ cre.id }}" class="font-display font-bold text-xl leading-tight">Assign campuses</h3>
+                                                <p class="text-sm ed-muted">for {{ cre.user.username }}</p>
+                                            </div>
                                         </div>
-                                        <div class="text-xs text-slate-400">{{ cre.user.email }}</div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{{cre.phone|default:"-" }}</td>
-                                    <td class="px-6 py-4">
-                                        {% if cre.is_approved %}
-                                        <span
-                                            class="inline-flex items-center gap-1.5 py-1 px-3 rounded-full text-xs font-black bg-emerald-100 text-emerald-700">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                            Approved
-                                        </span>
-                                        {% else %}
-                                        <span
-                                            class="inline-flex items-center gap-1.5 py-1 px-3 rounded-full text-xs font-black bg-amber-100 text-amber-700">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                            Pending
-                                        </span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <div class="flex flex-wrap gap-1">
-                                            {% for col in cre.allocated_colleges.all %}
-                                            <span
-                                                class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">{{ col.name }}</span>
-                                            {% empty %}
-                                            <span class="text-xs text-slate-400 italic">No colleges allocated</span>
+                                        <button type="button" onclick="document.getElementById('modal-{{ cre.id }}').close()" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                    </div>
+                                    <form action="{% url 'admin_allocate_college' %}" method="post" class="mt-6">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="cre_id" value="{{ cre.id }}">
+                                        <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                            {% for college in all_colleges %}
+                                            <label class="flex items-center gap-3 p-3 rounded-2xl border border-[color:var(--line)] hover:border-primary/40 hover:bg-[#FBF9FF] cursor-pointer transition-colors has-[:checked]:border-primary/50 has-[:checked]:bg-[color:var(--iris-soft)]">
+                                                <input type="checkbox" name="colleges" value="{{ college.id }}" {% if college in cre.allocated_colleges.all %}checked{% endif %} class="ed-check">
+                                                {% if college.logo_url %}<span class="ed-logo-tile" style="width:32px;height:32px;border-radius:10px;padding:4px"><img src="{{ college.logo_url }}" alt=""></span>{% endif %}
+                                                <span class="text-sm font-semibold" style="color:var(--ink)">{{ college.name }}</span>
+                                            </label>
                                             {% endfor %}
                                         </div>
-                                    </td>
-                                    <td class="px-6 py-4 flex items-center gap-4">
-                                        <button onclick="document.getElementById('modal-{{ cre.id }}').showModal()"
-                                            class="text-primary hover:text-primary-600 font-bold text-sm">Allocate</button>
-
-                                        <form action="{% url 'admin_approve_cre' %}" method="post" class="inline">
-                                            {% csrf_token %}
-                                            <input type="hidden" name="cre_id" value="{{ cre.id }}">
-                                            {% if cre.is_approved %}
-                                            <input type="hidden" name="action" value="suspend">
-                                            <button type="submit"
-                                                class="text-amber-600 hover:text-amber-700 font-bold text-sm">Suspend</button>
-                                            {% else %}
-                                            <input type="hidden" name="action" value="approve">
-                                            <button type="submit"
-                                                class="text-emerald-600 hover:text-emerald-700 font-bold text-sm">Approve</button>
-                                            {% endif %}
-                                        </form>
-
-                                        <!-- Allocation Modal -->
-                                        <dialog id="modal-{{ cre.id }}"
-                                            class="modal rounded-2xl bg-white dark:bg-slate-800 p-0 shadow-2xl border border-slate-200 dark:border-slate-700 max-w-md w-full">
-                                            <div class="p-6">
-                                                <div class="flex items-center justify-between mb-6">
-                                                    <h3 class="text-xl font-black">Allocate Colleges</h3>
-                                                    <button
-                                                        onclick="document.getElementById('modal-{{ cre.id }}').close()"
-                                                        class="text-slate-400 hover:text-slate-600">
-                                                        <span class="material-symbols-outlined">close</span>
-                                                    </button>
-                                                </div>
-                                                <form action="{% url 'admin_allocate_college' %}" method="post"
-                                                    class="space-y-4">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="cre_id" value="{{ cre.id }}">
-                                                    <div class="space-y-2 max-h-60 overflow-y-auto px-1">
-                                                        {% for college in all_colleges %}
-                                                        <label
-                                                            class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-900/50 cursor-pointer transition-colors">
-                                                            <input type="checkbox" name="colleges"
-                                                                value="{{ college.id }}" {% if college in cre.allocated_colleges.all %}checked{% endif %}
-                                                                class="w-5 h-5 rounded border-slate-300 text-primary focus:ring-primary">
-                                                            <span
-                                                                class="text-sm font-semibold tracking-tight">{{college.name}}</span>
-                                                        </label>
-                                                        {% endfor %}
-                                                    </div>
-                                                    <button type="submit"
-                                                        class="w-full bg-primary text-white font-bold py-3 rounded-xl hover:opacity-90 shadow-lg shadow-primary/20 transition-all mt-4">
-                                                        Save Allocations
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </dialog>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
+                                        <div class="mt-6 flex gap-2">
+                                            <button type="button" onclick="document.getElementById('modal-{{ cre.id }}').close()" class="ed-btn ed-btn-ghost flex-1">Cancel</button>
+                                            <button type="submit" class="ed-btn ed-btn-primary flex-1">Save campuses</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </dialog>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="ed-empty tone-iris">
+                                <div class="ed-empty-art"><i data-lucide="users-round" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No partners match</p>
+                                <p class="text-sm ed-sub">{% if search_query or selected_college %}Try clearing the filters.{% else %}New partner sign-ups will appear here.{% endif %}</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-    </div>
+    </section>
 </div>
-
-<style>
-    .modal::backdrop {
-        background: rgba(15, 23, 42, 0.4);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
-
-    .modal[open] {
-        animation: modal-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes modal-in {
-        from {
-            transform: translateY(30px) scale(0.95);
-            opacity: 0;
-        }
-
-        to {
-            transform: translateY(0) scale(1);
-            opacity: 1;
-        }
-    }
-
-    .custom-scrollbar::-webkit-scrollbar {
-        width: 4px;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #e2e8f0;
-        border-radius: 10px;
-    }
-
-    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #334155;
-    }
-</style>
 {% endblock %}
