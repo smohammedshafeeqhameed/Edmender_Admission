@@ -1,0 +1,532 @@
+{% extends 'admission_system/college_base.html' %}
+{% load static %}
+{% block title %}{{ college.name }} | Admissions{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block footer_contact %}
+<a href="tel:+919048044159" class="font-bold text-white hover:underline">Admissions: +91 90480 44159</a>
+{% endblock %}
+
+{% block content %}
+<div id="mtm">
+
+    <!-- Hero: the open book from the college crest. Left page is the college, right page is its contents. -->
+    <section class="mtm-hero" id="about" aria-labelledby="mtm-title">
+        <div class="mtm-book">
+            <div class="mtm-page mtm-cover">
+                <span class="mtm-ribbon">NAAC<strong>B++</strong></span>
+                <img class="mtm-crest" src="{% static 'admission_system/images/logos/mtm_logo_crest.png' %}" alt="MTM College crest: an open book and torch inside a laurel" width="600" height="600">
+                <h1 id="mtm-title">MTM College of Arts, Science and Commerce</h1>
+                <p class="mtm-tagline">Learn today, lead tomorrow.</p>
+                <p class="mtm-place">Pazhanji, Veliyancode, Malappuram. Affiliated to the University of Calicut.</p>
+                <a href="#apply" class="mtm-btn">Apply for admission</a>
+                <p class="mtm-memory">Founded in 2014 by the Mammed Haji Educational &amp; Charitable Trust, in memory of M.T. Mammed Haji.</p>
+            </div>
+
+            <div class="mtm-page mtm-contents" id="courses">
+                <h2>Choose your programme</h2>
+                <p class="mtm-sub">Select one to start your application with it filled in.</p>
+                <ol>
+                    {% for course in courses|dictsort:"name" %}
+                    <li>
+                        <button type="button" class="mtm-entry" data-course="{{ course.id }}">
+                            <span class="mtm-entry-name">{{ course.name }}</span>
+                            <span class="mtm-leader" aria-hidden="true"></span>
+                            <span class="mtm-entry-go">Apply</span>
+                        </button>
+                        <p>{{ course.description }}</p>
+                        {% with addons=course.addon_courses.all %}
+                        {% if addons %}
+                        <ul aria-label="Add-on courses for {{ course.name }}">
+                            {% for addon in addons %}
+                            <li><button type="button" class="mtm-chip" data-course="{{ course.id }}" data-addon="{{ addon.name }}">{{ addon.name }}</button></li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                        {% endwith %}
+                    </li>
+                    {% empty %}
+                    <li><p>Programme details are being updated. Call admissions on <a href="tel:+919048044159">+91 90480 44159</a>.</p></li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <section class="mtm-section" aria-labelledby="mtm-campus-title">
+        <div class="mtm-wrap">
+            <h2 id="mtm-campus-title">Studying at MTM</h2>
+            <dl class="mtm-campus">
+                <div><dt>Classrooms and lab</dt><dd>ICT-enabled classrooms and a computer lab in a three-storey academic block.</dd></div>
+                <div><dt>Staying and travelling</dt><dd>Hostel on campus, and college transport from prominent locations.</dd></div>
+                <div><dt>Support</dt><dd>Scholarships for eligible students, plus soft-skills and personality training.</dd></div>
+                <div><dt>Recognition</dt><dd>Recognised by the Government of Kerala, ISO 9001:2015 certified, AICTE approval for BBA and BCA.</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <!-- Application -->
+    <section class="mtm-section mtm-apply" id="apply" aria-labelledby="mtm-apply-title">
+        <div class="mtm-form-wrap">
+            <h2 id="mtm-apply-title">Apply for admission</h2>
+            <p class="mtm-sub">Keep your 10th marksheet, Aadhaar copy and a passport-size photo ready.</p>
+
+            <div class="mtm-card">
+                <ol class="mtm-steps" aria-label="Application steps">
+                    <li id="step-1-btn" class="mtm-step active" aria-current="step"><b>1</b><span>Student</span></li>
+                    <li id="step-2-btn" class="mtm-step"><b>2</b><span>Address</span></li>
+                    <li id="step-3-btn" class="mtm-step"><b>3</b><span>Family</span></li>
+                    <li id="step-4-btn" class="mtm-step"><b>4</b><span>Documents</span></li>
+                </ol>
+
+                <form method="post" action="{% url 'apply_admission' college.slug username cre_id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    {% if messages %}
+                    <div id="form-messages" role="alert">
+                        {% for message in messages %}
+                        <p class="mtm-note {% if message.tags == 'success' %}is-ok{% endif %}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div id="step-1" class="step-content">
+                        <div class="mtm-grid">
+                            <div class="mtm-field">
+                                <label for="{{ form.course.id_for_label }}">Degree programme{% if not form.course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.course }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.addon_course.id_for_label }}">Add-on course{% if not form.addon_course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.addon_course }}
+                            </div>
+                            <div class="mtm-field mtm-wide">
+                                <label for="{{ form.name.id_for_label }}">Full name, as on your certificates{% if not form.name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.name }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.dob.id_for_label }}">Date of birth{% if not form.dob.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.dob }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.gender.id_for_label }}">Gender{% if not form.gender.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.gender }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.phone.id_for_label }}">Mobile number{% if not form.phone.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.phone }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.email.id_for_label }}">Email address{% if not form.email.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.aadhar_number.id_for_label }}">Aadhaar number{% if not form.aadhar_number.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.aadhar_number }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.blood_group.id_for_label }}">Blood group{% if not form.blood_group.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.blood_group }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.category.id_for_label }}">Category{% if not form.category.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.category }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.source.id_for_label }}">How did you hear about us?{% if not form.source.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.source }}
+                            </div>
+                        </div>
+                        <div class="mtm-nav mtm-nav-end">
+                            <button type="button" onclick="goToStep(2)" class="mtm-btn">Continue to address</button>
+                        </div>
+                    </div>
+
+                    <div id="step-2" class="step-content hidden">
+                        <div class="mtm-grid">
+                            <div class="mtm-field mtm-wide">
+                                <label for="{{ form.permanent_address.id_for_label }}">Permanent address{% if not form.permanent_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.permanent_address }}
+                            </div>
+                            <div class="mtm-field mtm-wide">
+                                <label for="{{ form.correspondence_address.id_for_label }}">Correspondence address{% if not form.correspondence_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.correspondence_address }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.state.id_for_label }}">State{% if not form.state.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.state }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.city.id_for_label }}">City or town{% if not form.city.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.city }}
+                            </div>
+                        </div>
+                        <div class="mtm-nav">
+                            <button type="button" onclick="goToStep(1)" class="mtm-back">Back</button>
+                            <button type="button" onclick="goToStep(3)" class="mtm-btn">Continue to family</button>
+                        </div>
+                    </div>
+
+                    <div id="step-3" class="step-content hidden">
+                        <fieldset><legend>Father</legend><div class="mtm-grid mtm-grid-3">
+                            <div class="mtm-field">
+                                <label for="{{ form.father_name.id_for_label }}">Name{% if not form.father_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_name }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.father_mobile.id_for_label }}">Mobile number{% if not form.father_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_mobile }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.father_occupation.id_for_label }}">Occupation{% if not form.father_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Mother</legend><div class="mtm-grid mtm-grid-3">
+                            <div class="mtm-field">
+                                <label for="{{ form.mother_name.id_for_label }}">Name{% if not form.mother_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_name }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.mother_mobile.id_for_label }}">Mobile number{% if not form.mother_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_mobile }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.mother_occupation.id_for_label }}">Occupation{% if not form.mother_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Guardian or emergency contact</legend><div class="mtm-grid mtm-grid-3">
+                            <div class="mtm-field">
+                                <label for="{{ form.guardian_name.id_for_label }}">Name{% if not form.guardian_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_name }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.guardian_mobile.id_for_label }}">Mobile number{% if not form.guardian_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_mobile }}
+                            </div>
+                            <div class="mtm-field">
+                                <label for="{{ form.preferred_contact.id_for_label }}">Who should we contact first?{% if not form.preferred_contact.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.preferred_contact }}
+                            </div>
+                        </div></fieldset>
+                        <div class="mtm-nav">
+                            <button type="button" onclick="goToStep(2)" class="mtm-back">Back</button>
+                            <button type="button" onclick="goToStep(4)" class="mtm-btn">Continue to documents</button>
+                        </div>
+                    </div>
+
+                    <div id="step-4" class="step-content hidden">
+                        <div class="mtm-grid">
+                            <div class="mtm-field is-file">
+                                <label for="{{ form.photo.id_for_label }}">Passport-size photo{% if not form.photo.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.photo }}
+                                <span class="mtm-hint">JPEG or PNG, up to 2 MB</span>
+                            </div>
+                            <div class="mtm-field is-file">
+                                <label for="{{ form.doc_aadhar.id_for_label }}">Aadhaar card copy{% if not form.doc_aadhar.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_aadhar }}
+                                <span class="mtm-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="mtm-field is-file">
+                                <label for="{{ form.doc_10th.id_for_label }}">10th marksheet{% if not form.doc_10th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_10th }}
+                                <span class="mtm-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="mtm-field is-file">
+                                <label for="{{ form.doc_11th.id_for_label }}">11th marksheet{% if not form.doc_11th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_11th }}
+                                <span class="mtm-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="mtm-field is-file">
+                                <label for="{{ form.doc_12th.id_for_label }}">12th marksheet{% if not form.doc_12th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_12th }}
+                                <span class="mtm-hint">Up to 5 MB</span>
+                            </div>
+                        </div>
+                        <div class="mtm-fee">
+                            <div>
+                                <h3>Registration fee</h3>
+                                <p>Non-refundable. Pay by Google Pay or UPI on the next screen.</p>
+                            </div>
+                            <strong>&#8377;1,500</strong>
+                        </div>
+                        <div class="mtm-nav">
+                            <button type="button" onclick="goToStep(3)" class="mtm-back">Back</button>
+                            <button type="submit" id="submit-btn" class="mtm-btn hidden">Continue to payment</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="mtm-section" id="contact" aria-labelledby="mtm-contact-title">
+        <div class="mtm-wrap mtm-contact">
+            <div>
+                <h2 id="mtm-contact-title">Visit or call the college</h2>
+                <address>MTM College of Arts, Science and Commerce<br>Pazhanji, Veliyancode–Maranchery Road<br>Malappuram, Kerala 679579</address>
+                <a class="mtm-link" href="https://www.google.com/maps/search/?api=1&amp;query=MTM+College+Veliyancode" target="_blank" rel="noopener">Open in Google Maps</a>
+            </div>
+            <dl>
+                <dt>Admissions</dt><dd><a href="tel:+919048044159">+91 90480 44159</a></dd>
+                <dt>College office</dt><dd><a href="tel:+919495982267">+91 94959 82267</a></dd>
+                <dt>Landline</dt><dd><a href="tel:+914942675400">0494 267 5400</a></dd>
+                <dt>Email</dt><dd><a href="mailto:mtmcolleges@gmail.com">mtmcolleges@gmail.com</a></dd>
+                <dt>Website</dt><dd><a href="https://www.mtmcasc.ac.in" target="_blank" rel="noopener">mtmcasc.ac.in</a></dd>
+            </dl>
+        </div>
+        <div class="mtm-wrap">
+            <img class="mtm-lockup" src="{% static 'admission_system/images/logos/mtm_logo_lockup.png' %}" alt="MTM College of Arts, Science and Commerce, Veliyancode" width="2000" height="465">
+        </div>
+    </section>
+</div>
+
+<style>
+    #mtm {
+        --navy: #26346f; --navy-dk: #1a2450; --sky: #25a0d5; --sky-ink: #11668f; --laurel: #2e7d4f;
+        --ink: #171c33; --muted: #535a72; --line: #d9e0ec; --mist: #eef4fa; --paper: #fdfeff;
+        font-family: 'Poppins', system-ui, sans-serif; color: var(--ink); background: #fff; overflow-x: clip;
+    }
+    #mtm h1, #mtm h2, #mtm h3, #mtm legend, #mtm .mtm-entry-name { font-family: 'EB Garamond', Georgia, serif; font-weight: 700; }
+    #mtm h1, #mtm h2 { text-wrap: balance; }
+    #mtm h2 { font-size: clamp(1.85rem, 3.6vw, 2.5rem); line-height: 1.15; color: var(--navy); }
+    #mtm :focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+    #mtm .mtm-wrap { max-width: 1080px; margin: 0 auto; }
+    #mtm .mtm-section { padding: clamp(3.5rem, 8vw, 6rem) 1.25rem; }
+    #mtm .mtm-sub { margin-top: .5rem; color: var(--muted); line-height: 1.6; }
+    #mtm #courses, #mtm #apply, #mtm #contact { scroll-margin-top: 4.5rem; }
+
+    /* The book */
+    #mtm .mtm-hero { padding: clamp(1rem, 4vw, 3.5rem) clamp(.6rem, 3vw, 2rem) clamp(2.5rem, 5vw, 4.5rem); background: var(--navy); perspective: 2200px; }
+    #mtm .mtm-book { display: grid; max-width: 1140px; margin: 0 auto; border-radius: 10px; background: var(--paper);
+        box-shadow: 0 7px 0 -1px #dbe3ee, 0 14px 0 -4px #b9c5da, 0 40px 60px -30px rgba(5,10,35,.7); transform-style: preserve-3d; }
+    #mtm .mtm-page { position: relative; min-width: 0; padding: clamp(1.5rem, 4vw, 3.25rem); background: var(--paper); }
+    #mtm .mtm-cover { display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px 10px 0 0; }
+    #mtm .mtm-crest { width: clamp(150px, 22vw, 250px); height: auto; margin-top: 2.5rem; mix-blend-mode: multiply; }
+    #mtm h1 { margin-top: 1.5rem; max-width: 24rem; font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.1; color: var(--navy); }
+    #mtm .mtm-tagline { margin-top: 1rem; font-family: 'EB Garamond', Georgia, serif; font-size: 1.5rem; color: var(--sky-ink); }
+    #mtm .mtm-place { margin-top: .75rem; max-width: 22rem; color: var(--muted); line-height: 1.65; }
+    #mtm .mtm-cover .mtm-btn { margin-top: 1.75rem; }
+    #mtm .mtm-memory { margin-top: 2.5rem; max-width: 22rem; padding-top: 1.25rem; border-top: 2px solid var(--laurel); font-size: .875rem; line-height: 1.7; color: var(--muted); }
+    #mtm .mtm-ribbon { position: absolute; top: -6px; right: clamp(1.25rem, 3vw, 2.5rem); width: 4.25rem; padding: 1.1rem 0 1.75rem; background: var(--sky); color: var(--navy-dk);
+        font-size: .75rem; font-weight: 600; text-align: center; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+    #mtm .mtm-ribbon strong { display: block; font-family: 'EB Garamond', Georgia, serif; font-size: 1.5rem; }
+    #mtm .mtm-contents { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+    #mtm .mtm-contents ol { margin-top: 1.5rem; }
+    #mtm .mtm-contents ol > li { padding: .55rem 0; }
+    #mtm .mtm-entry { display: flex; align-items: baseline; gap: .6rem; width: 100%; min-height: 2.25rem; text-align: left; }
+    #mtm .mtm-entry-name { font-size: 1.25rem; line-height: 1.3; }
+    #mtm .mtm-leader { flex: 1; min-width: 1rem; border-bottom: 2px dotted #aab6cc; }
+    #mtm .mtm-entry-go { color: var(--sky-ink); font-weight: 600; font-size: .9rem; }
+    #mtm .mtm-entry:hover .mtm-entry-name, #mtm .mtm-entry:hover .mtm-entry-go { color: var(--navy); text-decoration: underline; text-underline-offset: 4px; }
+    #mtm .mtm-entry:hover .mtm-leader { border-color: var(--sky); }
+    #mtm .mtm-contents li p { font-size: .84rem; line-height: 1.55; color: var(--muted); max-width: 27rem; }
+    #mtm .mtm-contents ul { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+    #mtm .mtm-chip { padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--mist); font-size: .82rem; font-weight: 500; }
+
+    /* Campus */
+    #mtm .mtm-campus { display: grid; gap: 1.75rem 3rem; margin-top: 2.25rem; }
+    #mtm .mtm-campus div { padding-left: 1.25rem; border-left: 3px solid var(--sky); }
+    #mtm .mtm-campus dt { font-family: 'EB Garamond', Georgia, serif; font-weight: 700; font-size: 1.3rem; }
+    #mtm .mtm-campus dd { margin-top: .25rem; color: var(--muted); line-height: 1.7; }
+
+    /* Buttons */
+    #mtm .mtm-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 3.1rem; padding: .7rem 1.75rem; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 600; transition: background-color .2s, transform .12s; }
+    #mtm .mtm-btn:hover { background: var(--navy-dk); }
+    #mtm .mtm-btn:active { transform: scale(.98); }
+    #mtm .mtm-btn:disabled { opacity: .65; cursor: wait; }
+    #mtm .mtm-btn.hidden { display: none; }
+
+    /* Form */
+    #mtm .mtm-apply { background: var(--mist); }
+    #mtm .mtm-form-wrap { max-width: 820px; margin: 0 auto; }
+    #mtm .mtm-card { margin-top: 2rem; background: #fff; border-radius: 16px; box-shadow: 0 8px 0 -3px #d3ddec, 0 28px 50px -35px rgba(26,36,80,.55); overflow: hidden; }
+    #mtm .mtm-steps { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--navy); }
+    #mtm .mtm-step { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1rem .2rem .8rem; border-bottom: 5px solid transparent; color: #c3cbe8; font-size: .8rem; font-weight: 500; }
+    #mtm .mtm-step b { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1.5px solid #6b77ab; border-radius: 50%; }
+    #mtm .mtm-step.active { color: #fff; border-bottom-color: var(--sky); }
+    #mtm .mtm-step.active b, #mtm .mtm-step.completed b { background: var(--sky); border-color: var(--sky); color: var(--navy-dk); }
+    #mtm form { padding: clamp(1.25rem, 5vw, 2.5rem); }
+    #mtm .mtm-grid { display: grid; gap: 1.25rem; }
+    #mtm .mtm-field { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+    #mtm .mtm-field[hidden] { display: none; }
+    #mtm .mtm-field:has(+ .mtm-field[hidden]) { grid-column: 1 / -1; }
+    #mtm .mtm-field label { font-weight: 500; font-size: .9rem; }
+    #mtm .mtm-field label small, #mtm .mtm-hint { font-weight: 400; font-size: .8rem; color: var(--muted); }
+    #mtm .mtm-field input, #mtm .mtm-field select, #mtm .mtm-field textarea { width: 100%; min-height: 3rem; padding: .65rem .9rem; border: 1px solid #b9c3d8; border-radius: 10px; background-color: #fff; color: var(--ink); font-size: 1rem; }
+    #mtm .mtm-field select { padding-right: 2.5rem; }
+    #mtm fieldset input::placeholder { color: transparent; }
+    #mtm .mtm-field input:focus, #mtm .mtm-field select:focus, #mtm .mtm-field textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(37,160,213,.3); outline: none; }
+    #mtm .mtm-field.is-file { padding: 1rem; border: 1px dashed #b9c3d8; border-radius: 12px; }
+    #mtm .mtm-field input[type="file"] { padding: 0; border: 0; min-height: 0; font-size: .85rem; }
+    #mtm .mtm-field input[type="file"]::file-selector-button { margin-right: .75rem; padding: .5rem .9rem; border: 0; border-radius: 999px; background: var(--mist); color: var(--navy); font-weight: 600; cursor: pointer; }
+    #mtm fieldset + fieldset { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    #mtm legend { float: left; width: 100%; margin-bottom: .9rem; font-size: 1.3rem; color: var(--navy); }
+    #mtm legend + * { clear: both; }
+    #mtm .mtm-nav { display: flex; flex-direction: column-reverse; gap: .75rem; margin-top: 2rem; }
+    #mtm .mtm-back { min-height: 3rem; padding: .5rem 1rem; color: var(--muted); font-weight: 600; }
+    #mtm .mtm-back:hover { color: var(--navy); }
+    #mtm .mtm-note { margin-bottom: 1rem; padding: .9rem 1rem; border: 1px solid #f1b4b4; border-radius: 10px; background: #fdf0f0; color: #8d1c1c; font-weight: 500; }
+    #mtm .mtm-note.is-ok { border-color: #a6dcc3; background: #ecf9f2; color: #14502f; }
+    #mtm .mtm-fee { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.75rem; padding: 1.25rem 1.5rem; border: 2px solid var(--sky); border-radius: 12px; background: var(--mist); }
+    #mtm .mtm-fee h3 { font-size: 1.4rem; }
+    #mtm .mtm-fee p { font-size: .88rem; color: var(--muted); }
+    #mtm .mtm-fee strong { font-family: 'EB Garamond', Georgia, serif; font-size: 2.6rem; color: var(--navy); }
+
+    /* Contact */
+    #mtm .mtm-contact { display: grid; gap: 2.5rem; }
+    #mtm address { margin-top: 1rem; font-style: normal; line-height: 1.8; }
+    #mtm .mtm-link { display: inline-block; margin-top: .9rem; color: var(--sky-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+    #mtm .mtm-contact dt { font-size: .8rem; color: var(--muted); }
+    #mtm .mtm-contact dd { margin-bottom: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+    #mtm .mtm-contact dd a:hover { color: var(--sky-ink); text-decoration: underline; }
+    #mtm .mtm-lockup { width: min(100%, 560px); height: auto; margin: 3rem auto 0; }
+
+    @media (min-width: 640px) {
+        #mtm .mtm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #mtm .mtm-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+        #mtm .mtm-wide { grid-column: 1 / -1; }
+        #mtm .mtm-nav { flex-direction: row; justify-content: space-between; }
+        #mtm .mtm-nav-end { justify-content: flex-end; }
+        #mtm .mtm-campus { grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 768px) { #mtm .mtm-contact { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 940px) {
+        #mtm .mtm-book { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+        /* Spine: each page dips into the gutter */
+        #mtm .mtm-cover { border-radius: 10px 0 0 10px; box-shadow: inset -34px 0 30px -28px rgba(26,36,80,.35); }
+        #mtm .mtm-contents { border-top: 0; border-left: 1px solid #c3cee0; border-radius: 0 10px 10px 0; box-shadow: inset 34px 0 30px -28px rgba(26,36,80,.35);
+            transform-origin: left center; animation: mtm-open 1.1s cubic-bezier(.3, .7, .2, 1) .15s backwards; }
+    }
+    @keyframes mtm-open { from { transform: rotateY(-24deg); opacity: .25; } }
+    @media (max-width: 639px) {
+        header a h2.text-xl { font-size: .85rem; line-height: 1.25; }
+        body header.sticky { padding-inline: 1rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        #mtm .mtm-contents { animation: none; }
+        #mtm * { transition: none; }
+    }
+</style>
+
+<script>
+    const COLLEGE_SLUG = '{{ college.slug|escapejs }}';
+
+    function currentStep() {
+        const el = document.querySelector('#mtm .step-content:not(.hidden)');
+        return el ? parseInt(el.id.replace('step-', ''), 10) : 1;
+    }
+
+    function executeStepTransition(step) {
+        document.querySelectorAll('#mtm .step-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('step-' + step).classList.remove('hidden');
+        for (let s = 1; s <= 4; s++) {
+            const item = document.getElementById('step-' + s + '-btn');
+            item.classList.toggle('active', s === step);
+            item.classList.toggle('completed', s < step);
+            if (s === step) item.setAttribute('aria-current', 'step');
+            else item.removeAttribute('aria-current');
+        }
+        document.getElementById('apply').scrollIntoView({ block: 'start' });
+    }
+
+    function goToStep(step) {
+        const from = currentStep();
+        const panel = document.getElementById('step-' + from);
+
+        if (step > from) {
+            const invalid = Array.from(panel.querySelectorAll('input:not([type="hidden"]), select, textarea'))
+                .find(field => !field.checkValidity());
+            if (invalid) { invalid.reportValidity(); return; }
+        }
+
+        const aadhaar = document.querySelector('#mtm input[name="aadhar_number"]').value.trim();
+        const courseId = document.querySelector('#mtm select[name="course"]').value;
+        if (from !== 1 || step <= from || !aadhaar || !courseId) { executeStepTransition(step); return; }
+
+        // Stop duplicate applications before the applicant fills in the rest
+        const button = panel.querySelector('button[onclick="goToStep(2)"]');
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Checking…';
+        const restore = () => { button.disabled = false; button.textContent = label; };
+        const query = new URLSearchParams({ aadhar_number: aadhaar, course_id: courseId, college_slug: COLLEGE_SLUG });
+
+        fetch('/api/check-duplicate/?' + query)
+            .then(response => response.json())
+            .then(data => {
+                restore();
+                let alertBox = document.getElementById('duplicate-alert');
+                if (data.exists) {
+                    if (!alertBox) {
+                        alertBox = document.createElement('p');
+                        alertBox.id = 'duplicate-alert';
+                        alertBox.className = 'mtm-note';
+                        alertBox.setAttribute('role', 'alert');
+                        panel.prepend(alertBox);
+                    }
+                    alertBox.textContent = data.message;
+                    document.getElementById('apply').scrollIntoView({ block: 'start' });
+                    return;
+                }
+                if (alertBox) alertBox.remove();
+                executeStepTransition(step);
+            })
+            .catch(() => { restore(); executeStepTransition(step); });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const courseSelect = document.querySelector('#mtm select[name="course"]');
+        const addonSelect = document.querySelector('#mtm select[name="addon_course"]');
+        let addonWatcher;
+        const addonField = addonSelect.closest('.mtm-field');
+        const syncAddonField = () => { addonField.hidden = addonSelect.options.length < 2; };
+        new MutationObserver(syncAddonField).observe(addonSelect, { childList: true });
+        syncAddonField();
+
+        // Programme list -> application form. The add-on options are loaded by
+        // college_base.html when the course changes, so wait for them to arrive.
+        document.querySelectorAll('#mtm [data-course]').forEach(button => {
+            button.addEventListener('click', () => {
+                const addon = button.dataset.addon || '';
+                if (addonWatcher) addonWatcher.disconnect();
+                courseSelect.value = button.dataset.course;
+                addonWatcher = new MutationObserver(() => {
+                    addonSelect.value = addon;
+                    addonWatcher.disconnect();
+                });
+                addonWatcher.observe(addonSelect, { childList: true });
+                courseSelect.dispatchEvent(new Event('change'));
+                executeStepTransition(1);
+                courseSelect.focus({ preventScroll: true });
+            });
+        });
+
+        // Enter moves to the next step instead of submitting a half-filled form
+        document.querySelector('#mtm form').addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.matches('input:not([type="file"])') && currentStep() < 4) {
+                event.preventDefault();
+                goToStep(currentStep() + 1);
+            }
+        });
+
+        document.addEventListener('click', event => {
+            const messages = document.getElementById('form-messages');
+            if (messages && event.target.closest('[onclick*="goToStep"]')) messages.hidden = true;
+        }, true);
+
+        // Show a server-side error on the step that holds the failing field
+        const failed = document.getElementById('id_{{ first_error_field|escapejs }}');
+        const panel = failed && failed.closest('.step-content');
+        if (panel) executeStepTransition(parseInt(panel.id.replace('step-', ''), 10));
+        else if (document.getElementById('form-messages')) document.getElementById('apply').scrollIntoView();
+    });
+</script>
+{% endblock %}

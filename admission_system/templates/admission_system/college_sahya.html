@@ -1,0 +1,548 @@
+{% extends 'admission_system/college_base.html' %}
+{% load static %}
+{% block title %}{{ college.name }} | Admissions{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block footer_contact %}
+<a href="tel:+919207246555" class="font-bold text-white hover:underline">Admissions: +91 92072 46555</a>
+{% endblock %}
+
+{% block content %}
+<div id="sy">
+
+    <!-- Hero: dawn over the Sahya range, which gives the college its name. The nearest ridge becomes the programmes section. -->
+    <section class="sy-hero" id="about" aria-labelledby="sy-title">
+        <div class="sy-wrap sy-intro">
+            <span class="sy-crest"><img src="{% static 'admission_system/images/logos/sahya_logo_crest.png' %}" alt="Sahya Arts and Science College crest" width="512" height="512"></span>
+            <h1 id="sy-title">Sahya Arts and Science College</h1>
+            <p class="sy-lead">Palamadam, 4 km from Wandoor town, Malappuram. Affiliated to the University of Calicut.</p>
+            <div class="sy-actions">
+                <a href="#apply" class="sy-btn">Apply for admission</a>
+                <a href="#courses" class="sy-btn sy-btn-quiet">See programmes</a>
+            </div>
+        </div>
+        <svg class="sy-ridges" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+            <circle class="sy-sun" cx="1080" cy="150" r="62"/>
+            <path class="r1" d="M0 190 L130 130 L230 165 L370 80 L500 160 L620 120 L760 185 L900 105 L1030 170 L1160 115 L1300 175 L1440 110 V320 H0Z"/>
+            <path class="r2" d="M0 230 L110 195 L260 235 L420 150 L560 225 L700 185 L830 240 L990 170 L1130 230 L1280 185 L1440 220 V320 H0Z"/>
+            <path class="r3" d="M0 270 L170 225 L320 275 L480 220 L640 280 L800 230 L940 282 L1090 240 L1250 285 L1440 250 V320 H0Z"/>
+            <path class="r4" d="M0 305 L200 275 L380 310 L590 272 L790 312 L1010 280 L1210 310 L1440 285 V321 H0Z"/>
+        </svg>
+    </section>
+
+    <section class="sy-programmes" id="courses" aria-labelledby="sy-courses-title">
+        <div class="sy-wrap">
+            <h2 id="sy-courses-title">Programmes</h2>
+            <p class="sy-sub">Open a degree to see the add-on courses you can study alongside it. Choosing one fills it into your application.</p>
+
+            {% for course in courses|dictsort:"name" %}
+            <details name="sy-programme" {% if forloop.first %}open{% endif %}>
+                <summary><h3>{{ course.name }}</h3><span class="sy-toggle" aria-hidden="true"></span></summary>
+                <div class="sy-body">
+                    <p>{{ course.description }}</p>
+                    {% with addons=course.addon_courses.all %}
+                    {% if addons %}
+                    <ul aria-label="Add-on courses for {{ course.name }}">
+                        {% for addon in addons %}
+                        <li><button type="button" class="sy-chip" data-course="{{ course.id }}" data-addon="{{ addon.name }}">{{ addon.name }}</button></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% endwith %}
+                    <button type="button" class="sy-pick" data-course="{{ course.id }}">Apply for this degree</button>
+                </div>
+            </details>
+            {% empty %}
+            <p class="sy-sub">Programme details are being updated. Call admissions on <a href="tel:+919207246555">+91 92072 46555</a>.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="sy-section" aria-labelledby="sy-story-title">
+        <div class="sy-wrap sy-story">
+            <div>
+                <h2 id="sy-story-title">A college its community built</h2>
+                <p>Local residents and more than 200 people working in the Middle East came together to start Sahya in 2013, the first self-financing college in the region. It is run by the Sahya Pravasi Cooperative Society.</p>
+                <p>On campus you will find a library, computer lab, hostel, canteen, college transport, sports, counselling, and a career and placement cell.</p>
+            </div>
+            <dl>
+                <div><dt>NAAC grade</dt><dd>B++</dd></div>
+                <div><dt>UGC recognition</dt><dd>2(f)</dd></div>
+                <div><dt>Certified</dt><dd>ISO 9001:2015</dd></div>
+                <div><dt>Since</dt><dd>2013</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <!-- Application -->
+    <section class="sy-section sy-apply" id="apply" aria-labelledby="sy-apply-title">
+        <div class="sy-form-wrap">
+            <h2 id="sy-apply-title">Apply for admission</h2>
+            <p class="sy-sub">Keep your 10th marksheet, Aadhaar copy and a passport-size photo ready.</p>
+
+            <div class="sy-card">
+                <ol class="sy-steps" aria-label="Application steps">
+                    <li id="step-1-btn" class="sy-step active" aria-current="step"><b>1</b><span>Student</span></li>
+                    <li id="step-2-btn" class="sy-step"><b>2</b><span>Address</span></li>
+                    <li id="step-3-btn" class="sy-step"><b>3</b><span>Family</span></li>
+                    <li id="step-4-btn" class="sy-step"><b>4</b><span>Documents</span></li>
+                </ol>
+
+                <form method="post" action="{% url 'apply_admission' college.slug username cre_id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    {% if messages %}
+                    <div id="form-messages" role="alert">
+                        {% for message in messages %}
+                        <p class="sy-note {% if message.tags == 'success' %}is-ok{% endif %}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div id="step-1" class="step-content">
+                        <div class="sy-grid">
+                            <div class="sy-field">
+                                <label for="{{ form.course.id_for_label }}">Degree programme{% if not form.course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.course }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.addon_course.id_for_label }}">Add-on course{% if not form.addon_course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.addon_course }}
+                            </div>
+                            <div class="sy-field sy-wide">
+                                <label for="{{ form.name.id_for_label }}">Full name, as on your certificates{% if not form.name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.name }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.dob.id_for_label }}">Date of birth{% if not form.dob.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.dob }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.gender.id_for_label }}">Gender{% if not form.gender.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.gender }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.phone.id_for_label }}">Mobile number{% if not form.phone.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.phone }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.email.id_for_label }}">Email address{% if not form.email.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.aadhar_number.id_for_label }}">Aadhaar number{% if not form.aadhar_number.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.aadhar_number }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.blood_group.id_for_label }}">Blood group{% if not form.blood_group.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.blood_group }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.category.id_for_label }}">Category{% if not form.category.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.category }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.source.id_for_label }}">How did you hear about us?{% if not form.source.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.source }}
+                            </div>
+                        </div>
+                        <div class="sy-nav sy-nav-end">
+                            <button type="button" onclick="goToStep(2)" class="sy-btn">Continue to address</button>
+                        </div>
+                    </div>
+
+                    <div id="step-2" class="step-content hidden">
+                        <div class="sy-grid">
+                            <div class="sy-field sy-wide">
+                                <label for="{{ form.permanent_address.id_for_label }}">Permanent address{% if not form.permanent_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.permanent_address }}
+                            </div>
+                            <div class="sy-field sy-wide">
+                                <label for="{{ form.correspondence_address.id_for_label }}">Correspondence address{% if not form.correspondence_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.correspondence_address }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.state.id_for_label }}">State{% if not form.state.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.state }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.city.id_for_label }}">City or town{% if not form.city.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.city }}
+                            </div>
+                        </div>
+                        <div class="sy-nav">
+                            <button type="button" onclick="goToStep(1)" class="sy-back">Back</button>
+                            <button type="button" onclick="goToStep(3)" class="sy-btn">Continue to family</button>
+                        </div>
+                    </div>
+
+                    <div id="step-3" class="step-content hidden">
+                        <fieldset><legend>Father</legend><div class="sy-grid sy-grid-3">
+                            <div class="sy-field">
+                                <label for="{{ form.father_name.id_for_label }}">Name{% if not form.father_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_name }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.father_mobile.id_for_label }}">Mobile number{% if not form.father_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_mobile }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.father_occupation.id_for_label }}">Occupation{% if not form.father_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Mother</legend><div class="sy-grid sy-grid-3">
+                            <div class="sy-field">
+                                <label for="{{ form.mother_name.id_for_label }}">Name{% if not form.mother_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_name }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.mother_mobile.id_for_label }}">Mobile number{% if not form.mother_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_mobile }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.mother_occupation.id_for_label }}">Occupation{% if not form.mother_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Guardian or emergency contact</legend><div class="sy-grid sy-grid-3">
+                            <div class="sy-field">
+                                <label for="{{ form.guardian_name.id_for_label }}">Name{% if not form.guardian_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_name }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.guardian_mobile.id_for_label }}">Mobile number{% if not form.guardian_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_mobile }}
+                            </div>
+                            <div class="sy-field">
+                                <label for="{{ form.preferred_contact.id_for_label }}">Who should we contact first?{% if not form.preferred_contact.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.preferred_contact }}
+                            </div>
+                        </div></fieldset>
+                        <div class="sy-nav">
+                            <button type="button" onclick="goToStep(2)" class="sy-back">Back</button>
+                            <button type="button" onclick="goToStep(4)" class="sy-btn">Continue to documents</button>
+                        </div>
+                    </div>
+
+                    <div id="step-4" class="step-content hidden">
+                        <div class="sy-grid">
+                            <div class="sy-field is-file">
+                                <label for="{{ form.photo.id_for_label }}">Passport-size photo{% if not form.photo.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.photo }}
+                                <span class="sy-hint">JPEG or PNG, up to 2 MB</span>
+                            </div>
+                            <div class="sy-field is-file">
+                                <label for="{{ form.doc_aadhar.id_for_label }}">Aadhaar card copy{% if not form.doc_aadhar.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_aadhar }}
+                                <span class="sy-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="sy-field is-file">
+                                <label for="{{ form.doc_10th.id_for_label }}">10th marksheet{% if not form.doc_10th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_10th }}
+                                <span class="sy-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="sy-field is-file">
+                                <label for="{{ form.doc_11th.id_for_label }}">11th marksheet{% if not form.doc_11th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_11th }}
+                                <span class="sy-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="sy-field is-file">
+                                <label for="{{ form.doc_12th.id_for_label }}">12th marksheet{% if not form.doc_12th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_12th }}
+                                <span class="sy-hint">Up to 5 MB</span>
+                            </div>
+                        </div>
+                        <div class="sy-fee">
+                            <div>
+                                <h3>Registration fee</h3>
+                                <p>Non-refundable. Pay by Google Pay or UPI on the next screen.</p>
+                            </div>
+                            <strong>&#8377;1,500</strong>
+                        </div>
+                        <div class="sy-nav">
+                            <button type="button" onclick="goToStep(3)" class="sy-back">Back</button>
+                            <button type="submit" id="submit-btn" class="sy-btn hidden">Continue to payment</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="sy-section" id="contact" aria-labelledby="sy-contact-title">
+        <div class="sy-wrap sy-contact">
+            <div>
+                <h2 id="sy-contact-title">Visit or call the college</h2>
+                <address>Sahya Arts and Science College<br>Palamadam, Karad P.O., Wandoor<br>Malappuram, Kerala 679339</address>
+                <a class="sy-link" href="https://www.google.com/maps/search/?api=1&amp;query=Sahya+Arts+and+Science+College+Wandoor" target="_blank" rel="noopener">Open in Google Maps</a>
+            </div>
+            <dl>
+                <dt>Phone</dt>
+                <dd><a href="tel:+919207246555">+91 92072 46555</a></dd>
+                <dd><a href="tel:+919526246555">+91 95262 46555</a></dd>
+                <dd><a href="tel:+919061246555">+91 90612 46555</a></dd>
+                <dt>Email</dt><dd><a href="mailto:sahyacollege@gmail.com">sahyacollege@gmail.com</a></dd>
+                <dt>Website</dt><dd><a href="https://sahyacollege.ac.in" target="_blank" rel="noopener">sahyacollege.ac.in</a></dd>
+            </dl>
+        </div>
+        <div class="sy-wrap">
+            <img class="sy-banner" src="{% static 'admission_system/images/logos/sahya_logo_banner.png' %}" alt="Sahya Arts and Science College, affiliated to the University of Calicut, accredited by NAAC with B++ grade" width="1920" height="346">
+        </div>
+    </section>
+</div>
+
+<style>
+    #sy {
+        --indigo: #2f3691; --night: #1b2060; --mist: #eef0fa; --line: #d5d9ee; --ink: #161a35; --muted: #535872; --dawn: #f5a93f;
+        font-family: 'Barlow', system-ui, sans-serif; color: var(--ink); background: #fff; overflow-x: clip;
+    }
+    #sy h1, #sy h2, #sy h3, #sy legend { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; }
+    #sy h2 { font-size: clamp(2.1rem, 4.5vw, 3.1rem); line-height: 1.05; color: var(--indigo); text-wrap: balance; }
+    #sy :focus-visible { outline: 3px solid var(--dawn); outline-offset: 2px; }
+    #sy .sy-wrap { max-width: 1040px; margin: 0 auto; }
+    #sy .sy-section { padding: clamp(3.5rem, 8vw, 6rem) 1.25rem; }
+    #sy .sy-sub { margin-top: .6rem; max-width: 38rem; font-size: 1.1rem; line-height: 1.55; color: var(--muted); }
+    #sy #courses, #sy #apply, #sy #contact { scroll-margin-top: 4.5rem; }
+
+    /* Hero */
+    #sy .sy-hero { background: linear-gradient(#fff 25%, #fde9cb 100%); }
+    #sy .sy-intro { padding: clamp(2rem, 6vw, 4rem) 1.25rem 0; text-align: center; }
+    #sy .sy-crest { display: inline-block; width: clamp(92px, 12vw, 132px); }
+    #sy .sy-crest img { width: 100%; height: auto; mix-blend-mode: multiply; }
+    #sy h1 { margin: 1rem auto 0; max-width: 54rem; font-size: clamp(2.7rem, 7.6vw, 5.6rem); line-height: .98; color: var(--indigo); text-transform: uppercase; text-wrap: balance; }
+    #sy .sy-lead { max-width: 34rem; margin: 1.1rem auto 0; font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.55; }
+    #sy .sy-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.6rem; }
+    #sy .sy-ridges { display: block; width: 100%; height: clamp(150px, 24vw, 320px); margin-top: -1rem; overflow: hidden; pointer-events: none; }
+    #sy .sy-sun { fill: var(--dawn); animation: sy-rise 1.8s cubic-bezier(.2, .7, .2, 1) backwards; }
+    #sy .sy-ridges path { animation: sy-rise 1.2s cubic-bezier(.2, .7, .2, 1) backwards; }
+    #sy .r1 { fill: #b9bfe6; }
+    #sy .r2 { fill: #7d86cb; animation-delay: .08s; }
+    #sy .r3 { fill: var(--indigo); animation-delay: .16s; }
+    #sy .r4 { fill: var(--night); animation-delay: .24s; }
+    @keyframes sy-rise { from { transform: translateY(120px); } }
+
+    /* Programmes: sits on the nearest ridge */
+    #sy .sy-programmes { margin-top: -1px; padding: 2.5rem 1.25rem clamp(3.5rem, 8vw, 6rem); background: var(--night); color: #fff; }
+    #sy .sy-programmes h2 { color: #fff; }
+    #sy .sy-programmes .sy-sub { color: #c6caee; margin-bottom: 2rem; }
+    #sy details { border-top: 1px solid #454c93; }
+    #sy details:last-of-type { border-bottom: 1px solid #454c93; }
+    #sy summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 0; cursor: pointer; list-style: none; }
+    #sy summary::-webkit-details-marker { display: none; }
+    #sy summary h3 { font-size: clamp(1.6rem, 3.6vw, 2.5rem); line-height: 1.1; text-transform: uppercase; }
+    #sy summary:hover h3, #sy details[open] h3 { color: var(--dawn); }
+    #sy .sy-toggle { position: relative; flex: none; width: 1.4rem; height: 1.4rem; }
+    #sy .sy-toggle::before, #sy .sy-toggle::after { content: ''; position: absolute; top: calc(50% - 1.5px); left: 0; width: 100%; height: 3px; background: currentColor; transition: transform .25s; }
+    #sy .sy-toggle::after { transform: rotate(90deg); }
+    #sy details[open] .sy-toggle::after { transform: rotate(0); }
+    #sy .sy-body { padding-bottom: 1.75rem; }
+    #sy .sy-body p { max-width: 36rem; line-height: 1.6; color: #d8dbf5; font-size: 1.05rem; }
+    #sy .sy-body ul { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.1rem; }
+    #sy .sy-chip { min-height: 2.75rem; padding: .55rem 1.1rem; border: 1.5px solid #6d75bd; border-radius: 6px; text-align: left; font-weight: 500; transition: background-color .2s, color .2s, border-color .2s; }
+    #sy .sy-chip:hover { background: var(--dawn); border-color: var(--dawn); color: var(--night); }
+    #sy .sy-pick { margin-top: 1.25rem; font-weight: 600; color: var(--dawn); text-decoration: underline; text-underline-offset: 4px; }
+
+    /* Story */
+    #sy .sy-story { display: grid; gap: 2.5rem; }
+    #sy .sy-story p { margin-top: 1rem; max-width: 36rem; font-size: 1.1rem; line-height: 1.7; color: var(--muted); }
+    #sy .sy-story dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; align-self: start; background: var(--line); border: 1px solid var(--line); }
+    #sy .sy-story dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 1.25rem; background: #fff; }
+    #sy .sy-story dd { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 2rem; line-height: 1.1; color: var(--indigo); }
+    #sy .sy-story dt { font-size: .9rem; color: var(--muted); }
+
+    /* Buttons */
+    #sy .sy-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 3.1rem; padding: .7rem 1.6rem; border: 2px solid var(--indigo); border-radius: 6px; background: var(--indigo); color: #fff; font-weight: 600; transition: background-color .2s, transform .12s; }
+    #sy .sy-btn:hover { background: var(--night); border-color: var(--night); color: #fff; }
+    #sy .sy-btn:active { transform: scale(.98); }
+    #sy .sy-btn:disabled { opacity: .65; cursor: wait; }
+    #sy .sy-btn.hidden { display: none; }
+    #sy .sy-btn-quiet { background: transparent; color: var(--indigo); }
+
+    /* Form */
+    #sy .sy-apply { background: var(--mist); }
+    #sy .sy-form-wrap { max-width: 820px; margin: 0 auto; }
+    #sy .sy-card { margin-top: 2rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 26px 50px -36px rgba(27,32,96,.55); }
+    #sy .sy-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px 4px 0; }
+    #sy .sy-step { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .85rem .2rem; border-top: 5px solid var(--line); color: var(--muted); font-size: .9rem; font-weight: 500; }
+    #sy .sy-step b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.5rem; line-height: 1; }
+    #sy .sy-step.completed { border-top-color: var(--indigo); color: var(--indigo); }
+    #sy .sy-step.active { border-top-color: var(--dawn); color: var(--ink); font-weight: 600; }
+    #sy form { padding: clamp(1.25rem, 5vw, 2.5rem); border-top: 1px solid var(--line); }
+    #sy .sy-grid { display: grid; gap: 1.25rem; }
+    #sy .sy-field { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+    #sy .sy-field[hidden] { display: none; }
+    #sy .sy-field:has(+ .sy-field[hidden]) { grid-column: 1 / -1; }
+    #sy .sy-field label { font-weight: 600; }
+    #sy .sy-field label small, #sy .sy-hint { font-weight: 400; font-size: .85rem; color: var(--muted); }
+    #sy .sy-field input, #sy .sy-field select, #sy .sy-field textarea { width: 100%; min-height: 3rem; padding: .65rem .9rem; border: 1px solid #b6bcdc; border-radius: 6px; background-color: #fff; color: var(--ink); font-size: 1.05rem; }
+    #sy .sy-field select { padding-right: 2.5rem; }
+    #sy fieldset input::placeholder { color: transparent; }
+    #sy .sy-field input:focus, #sy .sy-field select:focus, #sy .sy-field textarea:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(47,54,145,.2); outline: none; }
+    #sy .sy-field.is-file { padding: 1rem; border: 1px dashed #b6bcdc; border-radius: 8px; }
+    #sy .sy-field input[type="file"] { padding: 0; border: 0; min-height: 0; font-size: .9rem; }
+    #sy .sy-field input[type="file"]::file-selector-button { margin-right: .75rem; padding: .5rem .9rem; border: 0; border-radius: 4px; background: var(--mist); color: var(--indigo); font-weight: 600; cursor: pointer; }
+    #sy fieldset + fieldset { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    #sy legend { float: left; width: 100%; margin-bottom: .9rem; font-size: 1.5rem; color: var(--indigo); }
+    #sy legend + * { clear: both; }
+    #sy .sy-nav { display: flex; flex-direction: column-reverse; gap: .75rem; margin-top: 2rem; }
+    #sy .sy-back { min-height: 3rem; padding: .5rem 1rem; color: var(--muted); font-weight: 600; }
+    #sy .sy-back:hover { color: var(--indigo); }
+    #sy .sy-note { margin-bottom: 1rem; padding: .9rem 1rem; border: 1px solid #f1b4b4; border-radius: 6px; background: #fdf0f0; color: #8d1c1c; font-weight: 500; }
+    #sy .sy-note.is-ok { border-color: #a6dcc3; background: #ecf9f2; color: #14502f; }
+    #sy .sy-fee { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.75rem; padding: 1.25rem 1.5rem; border-radius: 8px; background: #fde9cb; }
+    #sy .sy-fee h3 { font-size: 1.6rem; }
+    #sy .sy-fee strong { font-family: 'Barlow Condensed', sans-serif; font-size: 2.8rem; color: var(--night); }
+
+    /* Contact */
+    #sy .sy-contact { display: grid; gap: 2.5rem; }
+    #sy address { margin-top: 1rem; font-style: normal; font-size: 1.1rem; line-height: 1.7; }
+    #sy .sy-link { display: inline-block; margin-top: .9rem; color: var(--indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+    #sy .sy-contact dt { margin-top: .9rem; font-size: .9rem; color: var(--muted); }
+    #sy .sy-contact dt:first-child { margin-top: 0; }
+    #sy .sy-contact dd { font-weight: 600; font-size: 1.15rem; line-height: 1.7; overflow-wrap: anywhere; }
+    #sy .sy-contact dd a:hover { color: var(--indigo); text-decoration: underline; }
+    #sy .sy-banner { width: 100%; height: auto; margin-top: 3rem; }
+
+    @media (min-width: 640px) {
+        #sy .sy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #sy .sy-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+        #sy .sy-wide { grid-column: 1 / -1; }
+        #sy .sy-nav { flex-direction: row; justify-content: space-between; }
+        #sy .sy-nav-end { justify-content: flex-end; }
+    }
+    @media (min-width: 800px) {
+        #sy .sy-story { grid-template-columns: 6fr 4fr; gap: 4rem; }
+        #sy .sy-contact { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 639px) {
+        header a h2.text-xl { font-size: .9rem; line-height: 1.25; }
+        body header.sticky { padding-inline: 1rem; }
+        #sy .sy-actions .sy-btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        #sy .sy-sun, #sy .sy-ridges path { animation: none; }
+        #sy * { transition: none; }
+    }
+</style>
+
+<script>
+    const COLLEGE_SLUG = '{{ college.slug|escapejs }}';
+
+    function currentStep() {
+        const el = document.querySelector('#sy .step-content:not(.hidden)');
+        return el ? parseInt(el.id.replace('step-', ''), 10) : 1;
+    }
+
+    function executeStepTransition(step) {
+        document.querySelectorAll('#sy .step-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('step-' + step).classList.remove('hidden');
+        for (let s = 1; s <= 4; s++) {
+            const item = document.getElementById('step-' + s + '-btn');
+            item.classList.toggle('active', s === step);
+            item.classList.toggle('completed', s < step);
+            if (s === step) item.setAttribute('aria-current', 'step');
+            else item.removeAttribute('aria-current');
+        }
+        document.getElementById('apply').scrollIntoView({ block: 'start' });
+    }
+
+    function goToStep(step) {
+        const from = currentStep();
+        const panel = document.getElementById('step-' + from);
+
+        if (step > from) {
+            const invalid = Array.from(panel.querySelectorAll('input:not([type="hidden"]), select, textarea'))
+                .find(field => !field.checkValidity());
+            if (invalid) { invalid.reportValidity(); return; }
+        }
+
+        const aadhaar = document.querySelector('#sy input[name="aadhar_number"]').value.trim();
+        const courseId = document.querySelector('#sy select[name="course"]').value;
+        if (from !== 1 || step <= from || !aadhaar || !courseId) { executeStepTransition(step); return; }
+
+        // Stop duplicate applications before the applicant fills in the rest
+        const button = panel.querySelector('button[onclick="goToStep(2)"]');
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Checking…';
+        const restore = () => { button.disabled = false; button.textContent = label; };
+        const query = new URLSearchParams({ aadhar_number: aadhaar, course_id: courseId, college_slug: COLLEGE_SLUG });
+
+        fetch('/api/check-duplicate/?' + query)
+            .then(response => response.json())
+            .then(data => {
+                restore();
+                let alertBox = document.getElementById('duplicate-alert');
+                if (data.exists) {
+                    if (!alertBox) {
+                        alertBox = document.createElement('p');
+                        alertBox.id = 'duplicate-alert';
+                        alertBox.className = 'sy-note';
+                        alertBox.setAttribute('role', 'alert');
+                        panel.prepend(alertBox);
+                    }
+                    alertBox.textContent = data.message;
+                    document.getElementById('apply').scrollIntoView({ block: 'start' });
+                    return;
+                }
+                if (alertBox) alertBox.remove();
+                executeStepTransition(step);
+            })
+            .catch(() => { restore(); executeStepTransition(step); });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const courseSelect = document.querySelector('#sy select[name="course"]');
+        const addonSelect = document.querySelector('#sy select[name="addon_course"]');
+        let addonWatcher;
+        const addonField = addonSelect.closest('.sy-field');
+        const syncAddonField = () => { addonField.hidden = addonSelect.options.length < 2; };
+        new MutationObserver(syncAddonField).observe(addonSelect, { childList: true });
+        syncAddonField();
+
+        // Programme list -> application form. The add-on options are loaded by
+        // college_base.html when the course changes, so wait for them to arrive.
+        document.querySelectorAll('#sy [data-course]').forEach(button => {
+            button.addEventListener('click', () => {
+                const addon = button.dataset.addon || '';
+                if (addonWatcher) addonWatcher.disconnect();
+                courseSelect.value = button.dataset.course;
+                addonWatcher = new MutationObserver(() => {
+                    addonSelect.value = addon;
+                    addonWatcher.disconnect();
+                });
+                addonWatcher.observe(addonSelect, { childList: true });
+                courseSelect.dispatchEvent(new Event('change'));
+                executeStepTransition(1);
+                courseSelect.focus({ preventScroll: true });
+            });
+        });
+
+        // Enter moves to the next step instead of submitting a half-filled form
+        document.querySelector('#sy form').addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.matches('input:not([type="file"])') && currentStep() < 4) {
+                event.preventDefault();
+                goToStep(currentStep() + 1);
+            }
+        });
+
+        document.addEventListener('click', event => {
+            const messages = document.getElementById('form-messages');
+            if (messages && event.target.closest('[onclick*="goToStep"]')) messages.hidden = true;
+        }, true);
+
+        // Show a server-side error on the step that holds the failing field
+        const failed = document.getElementById('id_{{ first_error_field|escapejs }}');
+        const panel = failed && failed.closest('.step-content');
+        if (panel) executeStepTransition(parseInt(panel.id.replace('step-', ''), 10));
+        else if (document.getElementById('form-messages')) document.getElementById('apply').scrollIntoView();
+    });
+</script>
+{% endblock %}
