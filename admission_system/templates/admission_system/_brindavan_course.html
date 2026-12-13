@@ -1,0 +1,16 @@
+<li>
+    <div class="bv-course">
+        <h4>{{ course.name }}</h4>
+        <p>{{ course.description }}</p>
+    </div>
+    <button type="button" class="bv-pick" data-course="{{ course.id }}">Apply<span class="sr-only"> for {{ course.name }}</span></button>
+    {% with addons=course.addon_courses.all %}
+    {% if addons %}
+    <ul class="bv-specs" aria-label="Specialisations in {{ course.name }}">
+        {% for addon in addons %}
+        <li><button type="button" class="bv-chip" data-course="{{ course.id }}" data-addon="{{ addon.name }}">{{ addon.name }}</button></li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% endwith %}
+</li>

@@ -1,0 +1,594 @@
+{% extends 'admission_system/college_base.html' %}
+{% load static %}
+{% block title %}{{ college.name }} | B.Tech Admissions{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block footer_contact %}
+<a href="tel:+919447781611" class="font-bold text-white hover:underline">Admissions: +91 94477 81611</a>
+{% endblock %}
+
+{% block content %}
+<div id="ec">
+
+    <!-- Hero: an engineering drawing sheet, with its title block along the bottom -->
+    <section class="ec-hero" id="about" aria-labelledby="ec-title">
+        <div class="ec-wrap ec-hero-grid">
+            <div>
+                <h1 id="ec-title">MES College of Engineering <span>&amp; Technology</span></h1>
+                <p>B.Tech at Kunnukara, on the banks of the Periyar in Ernakulam district.</p>
+                <div class="ec-actions">
+                    <a href="#apply" class="ec-btn">Apply for admission</a>
+                    <a href="#courses" class="ec-btn ec-btn-quiet">See the branches</a>
+                </div>
+            </div>
+            <img src="{% static 'admission_system/images/logos/mescet_logo_crest.png' %}" alt="Muslim Educational Society crest" width="600" height="600">
+        </div>
+        <dl class="ec-wrap ec-titleblock">
+            <div><dt>College code</dt><dd>MEE</dd></div>
+            <div><dt>Established</dt><dd>2011</dd></div>
+            <div><dt>Affiliated to</dt><dd>APJ Abdul Kalam Technological University</dd></div>
+            <div><dt>Approved by</dt><dd>AICTE and Government of Kerala</dd></div>
+        </dl>
+    </section>
+
+    <section class="ec-board" id="courses" aria-labelledby="ec-courses-title">
+        <div class="ec-wrap">
+            <h2 id="ec-courses-title">B.Tech branches</h2>
+            <div class="ec-branches">
+                <div class="ec-tabs" aria-label="Choose a branch">
+                    {% for course in courses|dictsort:"id" %}
+                    <button type="button" class="ec-tab" id="ec-tab-{{ course.id }}" data-panel="ec-panel-{{ course.id }}">{{ course.name|cut:"B.Tech " }}</button>
+                    {% endfor %}
+                </div>
+                <div>
+                    {% for course in courses|dictsort:"id" %}
+                    <article class="ec-panel" id="ec-panel-{{ course.id }}">
+                        <div class="ec-drawing">{% include 'admission_system/_mescet_drawing.html' %}</div>
+                        <h3>{{ course.name|cut:"B.Tech " }}</h3>
+                        <p>{{ course.description }}</p>
+                        <button type="button" class="ec-btn" data-course="{{ course.id }}">Apply for this branch</button>
+                    </article>
+                    {% empty %}
+                    <p>Branch details are being updated. Call admissions on <a href="tel:+919447781611">+91 94477 81611</a>.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ec-section" aria-labelledby="ec-aim-title">
+        <div class="ec-wrap ec-aims">
+            <div>
+                <h2 id="ec-aim-title">What the college is for</h2>
+                <p>Run by the Muslim Educational Society, the college aims to teach by outcomes and to produce capable engineers and researchers who serve the country.</p>
+                <p>It commits to affordable, quality education, continuing research and innovation, ethical and socially responsible practice, and a life beyond the syllabus.</p>
+            </div>
+            <div>
+                <h2>On campus</h2>
+                <ul>
+                    <li>Hostel</li><li>College transport</li><li>Canteen</li><li>Digital library</li>
+                    <li>Internet access</li><li>Prayer room</li><li>Medical facilities</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Application -->
+    <section class="ec-section ec-apply" id="apply" aria-labelledby="ec-apply-title">
+        <div class="ec-form-wrap">
+            <h2 id="ec-apply-title">Apply for admission</h2>
+            <p class="ec-sub">Keep your 10th and 12th marksheets, Aadhaar copy and a passport-size photo ready.</p>
+
+            <div class="ec-card">
+                <ol class="ec-steps" aria-label="Application steps">
+                    <li id="step-1-btn" class="ec-step active" aria-current="step"><b>1</b><span>Student</span></li>
+                    <li id="step-2-btn" class="ec-step"><b>2</b><span>Address</span></li>
+                    <li id="step-3-btn" class="ec-step"><b>3</b><span>Family</span></li>
+                    <li id="step-4-btn" class="ec-step"><b>4</b><span>Documents</span></li>
+                </ol>
+
+                <form method="post" action="{% url 'apply_admission' college.slug username cre_id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    {% if messages %}
+                    <div id="form-messages" role="alert">
+                        {% for message in messages %}
+                        <p class="ec-note {% if message.tags == 'success' %}is-ok{% endif %}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div id="step-1" class="step-content">
+                        <div class="ec-grid">
+                            <div class="ec-field">
+                                <label for="{{ form.course.id_for_label }}">B.Tech branch{% if not form.course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.course }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.addon_course.id_for_label }}">Add-on course{% if not form.addon_course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.addon_course }}
+                            </div>
+                            <div class="ec-field ec-wide">
+                                <label for="{{ form.name.id_for_label }}">Full name, as on your certificates{% if not form.name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.name }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.dob.id_for_label }}">Date of birth{% if not form.dob.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.dob }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.gender.id_for_label }}">Gender{% if not form.gender.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.gender }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.phone.id_for_label }}">Mobile number{% if not form.phone.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.phone }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.email.id_for_label }}">Email address{% if not form.email.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.aadhar_number.id_for_label }}">Aadhaar number{% if not form.aadhar_number.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.aadhar_number }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.blood_group.id_for_label }}">Blood group{% if not form.blood_group.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.blood_group }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.category.id_for_label }}">Category{% if not form.category.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.category }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.source.id_for_label }}">How did you hear about us?{% if not form.source.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.source }}
+                            </div>
+                        </div>
+                        <div class="ec-nav ec-nav-end">
+                            <button type="button" onclick="goToStep(2)" class="ec-btn">Continue to address</button>
+                        </div>
+                    </div>
+
+                    <div id="step-2" class="step-content hidden">
+                        <div class="ec-grid">
+                            <div class="ec-field ec-wide">
+                                <label for="{{ form.permanent_address.id_for_label }}">Permanent address{% if not form.permanent_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.permanent_address }}
+                            </div>
+                            <div class="ec-field ec-wide">
+                                <label for="{{ form.correspondence_address.id_for_label }}">Correspondence address{% if not form.correspondence_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.correspondence_address }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.state.id_for_label }}">State{% if not form.state.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.state }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.city.id_for_label }}">City or town{% if not form.city.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.city }}
+                            </div>
+                        </div>
+                        <div class="ec-nav">
+                            <button type="button" onclick="goToStep(1)" class="ec-back">Back</button>
+                            <button type="button" onclick="goToStep(3)" class="ec-btn">Continue to family</button>
+                        </div>
+                    </div>
+
+                    <div id="step-3" class="step-content hidden">
+                        <fieldset><legend>Father</legend><div class="ec-grid ec-grid-3">
+                            <div class="ec-field">
+                                <label for="{{ form.father_name.id_for_label }}">Name{% if not form.father_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_name }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.father_mobile.id_for_label }}">Mobile number{% if not form.father_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_mobile }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.father_occupation.id_for_label }}">Occupation{% if not form.father_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Mother</legend><div class="ec-grid ec-grid-3">
+                            <div class="ec-field">
+                                <label for="{{ form.mother_name.id_for_label }}">Name{% if not form.mother_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_name }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.mother_mobile.id_for_label }}">Mobile number{% if not form.mother_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_mobile }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.mother_occupation.id_for_label }}">Occupation{% if not form.mother_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Guardian or emergency contact</legend><div class="ec-grid ec-grid-3">
+                            <div class="ec-field">
+                                <label for="{{ form.guardian_name.id_for_label }}">Name{% if not form.guardian_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_name }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.guardian_mobile.id_for_label }}">Mobile number{% if not form.guardian_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_mobile }}
+                            </div>
+                            <div class="ec-field">
+                                <label for="{{ form.preferred_contact.id_for_label }}">Who should we contact first?{% if not form.preferred_contact.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.preferred_contact }}
+                            </div>
+                        </div></fieldset>
+                        <div class="ec-nav">
+                            <button type="button" onclick="goToStep(2)" class="ec-back">Back</button>
+                            <button type="button" onclick="goToStep(4)" class="ec-btn">Continue to documents</button>
+                        </div>
+                    </div>
+
+                    <div id="step-4" class="step-content hidden">
+                        <div class="ec-grid">
+                            <div class="ec-field is-file">
+                                <label for="{{ form.photo.id_for_label }}">Passport-size photo{% if not form.photo.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.photo }}
+                                <span class="ec-hint">JPEG or PNG, up to 2 MB</span>
+                            </div>
+                            <div class="ec-field is-file">
+                                <label for="{{ form.doc_aadhar.id_for_label }}">Aadhaar card copy{% if not form.doc_aadhar.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_aadhar }}
+                                <span class="ec-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="ec-field is-file">
+                                <label for="{{ form.doc_10th.id_for_label }}">10th marksheet{% if not form.doc_10th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_10th }}
+                                <span class="ec-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="ec-field is-file">
+                                <label for="{{ form.doc_11th.id_for_label }}">11th marksheet{% if not form.doc_11th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_11th }}
+                                <span class="ec-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="ec-field is-file">
+                                <label for="{{ form.doc_12th.id_for_label }}">12th marksheet{% if not form.doc_12th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_12th }}
+                                <span class="ec-hint">Up to 5 MB</span>
+                            </div>
+                        </div>
+                        <div class="ec-fee">
+                            <div>
+                                <h3>Registration fee</h3>
+                                <p>Non-refundable. Pay by Google Pay or UPI on the next screen.</p>
+                            </div>
+                            <strong>&#8377;1,500</strong>
+                        </div>
+                        <div class="ec-nav">
+                            <button type="button" onclick="goToStep(3)" class="ec-back">Back</button>
+                            <button type="submit" id="submit-btn" class="ec-btn hidden">Continue to payment</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="ec-section ec-contact-section" id="contact" aria-labelledby="ec-contact-title">
+        <div class="ec-wrap ec-contact">
+            <div>
+                <h2 id="ec-contact-title">Visit or call the college</h2>
+                <address>MES College of Engineering and Technology<br>Kunnukara P.O., Ernakulam District<br>Kerala 683578</address>
+                <a class="ec-link" href="https://www.google.com/maps/search/?api=1&amp;query=MES+College+of+Engineering+and+Technology+Kunnukara" target="_blank" rel="noopener">Open in Google Maps</a>
+            </div>
+            <dl>
+                <dt>Admissions</dt>
+                <dd><a href="tel:+919447781611">+91 94477 81611</a></dd>
+                <dd><a href="tel:+918089921675">+91 80899 21675</a></dd>
+                <dt>Email</dt><dd><a href="mailto:principal@mescet.ac.in">principal@mescet.ac.in</a></dd>
+                <dt>Website</dt><dd><a href="https://www.mescet.ac.in" target="_blank" rel="noopener">mescet.ac.in</a></dd>
+            </dl>
+        </div>
+        <div class="ec-wrap">
+            <img class="ec-lockup" src="{% static 'admission_system/images/logos/mescet_logo_lockup.png' %}" alt="MES College of Engineering and Technology, Kunnukara, affiliated to KTU and approved by AICTE" width="1600" height="375" loading="lazy">
+        </div>
+    </section>
+</div>
+
+<style>
+    #ec {
+        --coral: #e8606e; --coral-deep: #c23a4b; --ink: #323336; --line: #dcdde2; --muted: #5b5d63; --paper: #f4f5f7;
+        font-family: 'Montserrat', system-ui, sans-serif; color: var(--ink); background: #fff; overflow-x: clip;
+    }
+    #ec h1, #ec h2, #ec h3, #ec legend { font-family: 'Anton', 'Arial Narrow', sans-serif; font-weight: 400; }
+    #ec h2 { font-size: clamp(2rem, 4.2vw, 2.9rem); line-height: 1.15; text-wrap: balance; }
+    #ec :focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+    #ec .ec-wrap { max-width: 1080px; margin: 0 auto; }
+    #ec .ec-section { padding: clamp(3.5rem, 8vw, 6rem) 1.25rem; }
+    #ec #courses, #ec #apply, #ec #contact { scroll-margin-top: 4.5rem; }
+
+    /* Hero on drafting paper */
+    #ec .ec-hero { padding: clamp(2.5rem, 6vw, 4.5rem) 1.25rem clamp(2.5rem, 5vw, 3.5rem);
+        background-image: linear-gradient(rgba(50,51,54,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(50,51,54,.07) 1px, transparent 1px);
+        background-size: 28px 28px; }
+    #ec .ec-hero-grid { display: grid; gap: 1.5rem; }
+    #ec .ec-hero-grid > img { order: -1; width: clamp(96px, 26vw, 250px); height: auto; justify-self: start; mix-blend-mode: multiply; }
+    #ec h1 { font-size: clamp(2.7rem, 7vw, 5.4rem); line-height: 1.08; color: var(--coral); text-transform: uppercase; text-wrap: balance; }
+    #ec h1 span { white-space: nowrap; }
+    #ec .ec-hero p { max-width: 32rem; margin-top: 1.1rem; font-size: clamp(1.05rem, 2vw, 1.25rem); font-weight: 500; line-height: 1.6; }
+    #ec .ec-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+    #ec .ec-titleblock { display: grid; grid-template-columns: 1fr 1fr; margin-top: clamp(2.5rem, 5vw, 3.5rem); border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); background: #fff; }
+    #ec .ec-titleblock div { display: flex; flex-direction: column; justify-content: space-between; gap: .35rem; padding: .9rem 1rem; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); min-width: 0; }
+    #ec .ec-titleblock dt { font-size: .85rem; color: var(--muted); }
+    #ec .ec-titleblock dd { font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+
+    /* Branches: the drawing board */
+    #ec .ec-board { padding: clamp(3.5rem, 8vw, 5.5rem) 1.25rem; background: var(--ink); color: #fff; }
+    #ec .ec-branches { margin-top: 2rem; }
+    #ec .ec-tabs { display: none; }
+    #ec .ec-panel[hidden] { display: none; }
+    #ec .ec-panel + .ec-panel { margin-top: 3.5rem; }
+    #ec .ec-drawing { margin-bottom: 1.25rem; padding: .75rem; border: 1px solid #626469; background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 24px 24px; }
+    #ec .ec-drawing svg { display: block; width: 100%; max-height: 340px; margin: 0 auto; fill: none; stroke: #f2f2f4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #ec .ec-drawing .hi { stroke: var(--coral); stroke-width: 3; }
+    #ec .ec-drawing .thin { stroke: #8d9097; stroke-width: 1.25; }
+    #ec .ec-drawing .fill { fill: var(--ink); }
+    #ec .ec-drawing svg * { stroke-dasharray: 1; animation: ec-draw 1.1s ease-out backwards; }
+    @keyframes ec-draw { from { stroke-dashoffset: 1; } }
+    #ec .ec-panel h3 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.2; }
+    #ec .ec-panel p { max-width: 34rem; margin: .5rem 0 1.25rem; line-height: 1.65; color: #d6d7db; }
+
+    /* Aims and campus */
+    #ec .ec-aims { display: grid; gap: 3rem; }
+    #ec .ec-aims p { max-width: 36rem; margin-top: 1rem; line-height: 1.75; color: var(--muted); }
+    #ec .ec-aims ul { margin-top: 1rem; border-top: 2px solid var(--ink); }
+    #ec .ec-aims li { padding: .7rem 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+
+    /* Buttons */
+    #ec .ec-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 3.1rem; padding: .7rem 1.6rem; border: 2px solid var(--coral-deep); border-radius: 6px; background: var(--coral-deep); color: #fff; font-weight: 600; transition: background-color .2s, transform .12s; }
+    #ec .ec-btn:hover { background: #9f2b3a; border-color: #9f2b3a; color: #fff; }
+    #ec .ec-btn:active { transform: scale(.98); }
+    #ec .ec-btn:disabled { opacity: .65; cursor: wait; }
+    #ec .ec-btn.hidden { display: none; }
+    #ec .ec-btn-quiet { background: transparent; color: var(--coral-deep); }
+
+    /* Form */
+    #ec .ec-apply { background: var(--paper); }
+    #ec .ec-form-wrap { max-width: 820px; margin: 0 auto; }
+    #ec .ec-card { margin-top: 2rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 26px 50px -36px rgba(50,51,54,.45); }
+    #ec .ec-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px 4px 0; }
+    #ec .ec-step { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .85rem .2rem; border-top: 5px solid var(--line); color: var(--muted); font-size: .9rem; font-weight: 500; }
+    #ec .ec-step b { font-family: 'Anton', sans-serif; font-size: 1.5rem; line-height: 1; }
+    #ec .ec-step.completed { border-top-color: var(--coral-deep); color: var(--coral-deep); }
+    #ec .ec-step.active { border-top-color: var(--coral); color: var(--ink); font-weight: 600; }
+    #ec form { padding: clamp(1.25rem, 5vw, 2.5rem); border-top: 1px solid var(--line); }
+    #ec .ec-grid { display: grid; gap: 1.25rem; }
+    #ec .ec-field { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+    #ec .ec-field[hidden] { display: none; }
+    #ec .ec-field:has(+ .ec-field[hidden]) { grid-column: 1 / -1; }
+    #ec .ec-field label { font-weight: 600; }
+    #ec .ec-field label small, #ec .ec-hint { font-weight: 400; font-size: .85rem; color: var(--muted); }
+    #ec .ec-field input, #ec .ec-field select, #ec .ec-field textarea { width: 100%; min-height: 3rem; padding: .65rem .9rem; border: 1px solid #b6bcdc; border-radius: 6px; background-color: #fff; color: var(--ink); font-size: 1.05rem; }
+    #ec .ec-field select { padding-right: 2.5rem; }
+    #ec fieldset input::placeholder { color: transparent; }
+    #ec .ec-field input:focus, #ec .ec-field select:focus, #ec .ec-field textarea:focus { border-color: var(--coral-deep); box-shadow: 0 0 0 3px rgba(194,58,75,.2); outline: none; }
+    #ec .ec-field.is-file { padding: 1rem; border: 1px dashed #b6bcdc; border-radius: 8px; }
+    #ec .ec-field input[type="file"] { padding: 0; border: 0; min-height: 0; font-size: .9rem; }
+    #ec .ec-field input[type="file"]::file-selector-button { margin-right: .75rem; padding: .5rem .9rem; border: 0; border-radius: 4px; background: var(--paper); color: var(--coral-deep); font-weight: 600; cursor: pointer; }
+    #ec fieldset + fieldset { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    #ec legend { float: left; width: 100%; margin-bottom: .9rem; font-size: 1.5rem; color: var(--coral-deep); }
+    #ec legend + * { clear: both; }
+    #ec .ec-nav { display: flex; flex-direction: column-reverse; gap: .75rem; margin-top: 2rem; }
+    #ec .ec-back { min-height: 3rem; padding: .5rem 1rem; color: var(--muted); font-weight: 600; }
+    #ec .ec-back:hover { color: var(--coral-deep); }
+    #ec .ec-note { margin-bottom: 1rem; padding: .9rem 1rem; border: 1px solid #f1b4b4; border-radius: 6px; background: #fdf0f0; color: #8d1c1c; font-weight: 500; }
+    #ec .ec-note.is-ok { border-color: #a6dcc3; background: #ecf9f2; color: #14502f; }
+    #ec .ec-fee { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.75rem; padding: 1.25rem 1.5rem; border-radius: 8px; background: #fdeced; }
+    #ec .ec-fee h3 { font-size: 1.6rem; }
+    #ec .ec-fee strong { font-family: 'Anton', sans-serif; font-size: 2.8rem; color: var(--ink); }
+
+    #ec .ec-btn-quiet { background: #fff; color: var(--ink); border-color: var(--ink); }
+    #ec .ec-btn-quiet:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+    #ec #apply .ec-card { border-top: 4px solid var(--coral); }
+
+    /* Contact */
+    #ec .ec-contact { display: grid; gap: 2.5rem; }
+    #ec address { margin-top: 1rem; font-style: normal; line-height: 1.8; }
+    #ec .ec-link { display: inline-block; margin-top: .9rem; color: var(--coral-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+    #ec .ec-contact dt { margin-top: .9rem; font-size: .9rem; color: var(--muted); }
+    #ec .ec-contact dt:first-child { margin-top: 0; }
+    #ec .ec-contact dd { font-weight: 700; line-height: 1.8; overflow-wrap: anywhere; }
+    #ec .ec-contact dd a:hover { color: var(--coral-deep); text-decoration: underline; }
+    #ec .ec-lockup { width: 100%; max-width: 640px; height: auto; margin-top: 3rem; }
+
+    @media (min-width: 640px) {
+        #ec .ec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #ec .ec-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+        #ec .ec-wide { grid-column: 1 / -1; }
+        #ec .ec-nav { flex-direction: row; justify-content: space-between; }
+        #ec .ec-nav-end { justify-content: flex-end; }
+    }
+    @media (min-width: 860px) {
+        #ec .ec-hero-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3rem; }
+        #ec .ec-hero-grid > img { order: 0; }
+        #ec .ec-titleblock { grid-template-columns: 1fr 1fr 2fr 2fr; }
+        #ec .ec-branches { display: grid; grid-template-columns: 22rem minmax(0, 1fr); gap: 3rem; align-items: start; }
+        #ec .ec-tabs { display: flex; flex-direction: column; border-top: 1px solid #626469; }
+        #ec .ec-tab { padding: 1rem .25rem 1rem 1rem; border-bottom: 1px solid #626469; border-left: 4px solid transparent; font-family: 'Anton', sans-serif; font-size: 1.3rem; line-height: 1.3; text-align: left; color: #c9cbd0; transition: color .2s, border-color .2s; }
+        #ec .ec-tab:hover { color: #fff; }
+        #ec .ec-tab[aria-selected="true"] { color: #fff; border-left-color: var(--coral); }
+        #ec .ec-panel + .ec-panel { margin-top: 0; }
+        #ec .ec-aims { grid-template-columns: 7fr 4fr; gap: 5rem; }
+        #ec .ec-contact { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 639px) {
+        header a h2.text-xl { font-size: .8rem; line-height: 1.25; }
+        body header.sticky { padding-inline: 1rem; }
+        #ec .ec-actions .ec-btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        #ec .ec-drawing svg * { animation: none; }
+        #ec * { transition: none; }
+    }
+</style>
+
+<script>
+// Wide screens: the branch list becomes tabs. Narrow screens: every branch is shown in turn.
+(function () {
+    const tabs = [...document.querySelectorAll('#ec .ec-tab')];
+    if (!tabs.length) return;
+    const list = tabs[0].parentElement;
+    const panel = tab => document.getElementById(tab.dataset.panel);
+    const wide = window.matchMedia('(min-width: 860px)');
+    let current = tabs[0];
+    function render() {
+        list.setAttribute('role', 'tablist');
+        list.setAttribute('aria-orientation', 'vertical');
+        tabs.forEach(tab => {
+            const active = tab === current;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', tab.dataset.panel);
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            const el = panel(tab);
+            el.hidden = wide.matches && !active;
+            if (wide.matches) {
+                el.setAttribute('role', 'tabpanel');
+                el.setAttribute('aria-labelledby', tab.id);
+            } else {
+                el.removeAttribute('role');
+                el.removeAttribute('aria-labelledby');
+            }
+        });
+    }
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => { current = tab; render(); });
+        tab.addEventListener('keydown', event => {
+            const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            current = tabs[(i + step + tabs.length) % tabs.length];
+            render();
+            current.focus();
+        });
+    });
+    wide.addEventListener('change', render);
+    render();
+})();
+</script>
+
+<script>
+    const COLLEGE_SLUG = '{{ college.slug|escapejs }}';
+
+    function currentStep() {
+        const el = document.querySelector('#ec .step-content:not(.hidden)');
+        return el ? parseInt(el.id.replace('step-', ''), 10) : 1;
+    }
+
+    function executeStepTransition(step) {
+        document.querySelectorAll('#ec .step-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('step-' + step).classList.remove('hidden');
+        for (let s = 1; s <= 4; s++) {
+            const item = document.getElementById('step-' + s + '-btn');
+            item.classList.toggle('active', s === step);
+            item.classList.toggle('completed', s < step);
+            if (s === step) item.setAttribute('aria-current', 'step');
+            else item.removeAttribute('aria-current');
+        }
+        document.getElementById('apply').scrollIntoView({ block: 'start' });
+    }
+
+    function goToStep(step) {
+        const from = currentStep();
+        const panel = document.getElementById('step-' + from);
+
+        if (step > from) {
+            const invalid = Array.from(panel.querySelectorAll('input:not([type="hidden"]), select, textarea'))
+                .find(field => !field.checkValidity());
+            if (invalid) { invalid.reportValidity(); return; }
+        }
+
+        const aadhaar = document.querySelector('#ec input[name="aadhar_number"]').value.trim();
+        const courseId = document.querySelector('#ec select[name="course"]').value;
+        if (from !== 1 || step <= from || !aadhaar || !courseId) { executeStepTransition(step); return; }
+
+        // Stop duplicate applications before the applicant fills in the rest
+        const button = panel.querySelector('button[onclick="goToStep(2)"]');
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Checking…';
+        const restore = () => { button.disabled = false; button.textContent = label; };
+        const query = new URLSearchParams({ aadhar_number: aadhaar, course_id: courseId, college_slug: COLLEGE_SLUG });
+
+        fetch('/api/check-duplicate/?' + query)
+            .then(response => response.json())
+            .then(data => {
+                restore();
+                let alertBox = document.getElementById('duplicate-alert');
+                if (data.exists) {
+                    if (!alertBox) {
+                        alertBox = document.createElement('p');
+                        alertBox.id = 'duplicate-alert';
+                        alertBox.className = 'ec-note';
+                        alertBox.setAttribute('role', 'alert');
+                        panel.prepend(alertBox);
+                    }
+                    alertBox.textContent = data.message;
+                    document.getElementById('apply').scrollIntoView({ block: 'start' });
+                    return;
+                }
+                if (alertBox) alertBox.remove();
+                executeStepTransition(step);
+            })
+            .catch(() => { restore(); executeStepTransition(step); });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const courseSelect = document.querySelector('#ec select[name="course"]');
+        const addonSelect = document.querySelector('#ec select[name="addon_course"]');
+        let addonWatcher;
+        const addonField = addonSelect.closest('.ec-field');
+        const syncAddonField = () => { addonField.hidden = addonSelect.options.length < 2; };
+        new MutationObserver(syncAddonField).observe(addonSelect, { childList: true });
+        syncAddonField();
+
+        // Programme list -> application form. The add-on options are loaded by
+        // college_base.html when the course changes, so wait for them to arrive.
+        document.querySelectorAll('#ec [data-course]').forEach(button => {
+            button.addEventListener('click', () => {
+                const addon = button.dataset.addon || '';
+                if (addonWatcher) addonWatcher.disconnect();
+                courseSelect.value = button.dataset.course;
+                addonWatcher = new MutationObserver(() => {
+                    addonSelect.value = addon;
+                    addonWatcher.disconnect();
+                });
+                addonWatcher.observe(addonSelect, { childList: true });
+                courseSelect.dispatchEvent(new Event('change'));
+                executeStepTransition(1);
+                courseSelect.focus({ preventScroll: true });
+            });
+        });
+
+        // Enter moves to the next step instead of submitting a half-filled form
+        document.querySelector('#ec form').addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.matches('input:not([type="file"])') && currentStep() < 4) {
+                event.preventDefault();
+                goToStep(currentStep() + 1);
+            }
+        });
+
+        document.addEventListener('click', event => {
+            const messages = document.getElementById('form-messages');
+            if (messages && event.target.closest('[onclick*="goToStep"]')) messages.hidden = true;
+        }, true);
+
+        // Show a server-side error on the step that holds the failing field
+        const failed = document.getElementById('id_{{ first_error_field|escapejs }}');
+        const panel = failed && failed.closest('.step-content');
+        if (panel) executeStepTransition(parseInt(panel.id.replace('step-', ''), 10));
+        else if (document.getElementById('form-messages')) document.getElementById('apply').scrollIntoView();
+    });
+</script>
+{% endblock %}

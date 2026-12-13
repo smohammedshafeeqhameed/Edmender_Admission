@@ -1,0 +1,558 @@
+{% extends 'admission_system/college_base.html' %}
+{% load static %}
+{% block title %}{{ college.name }} | Admissions{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block footer_contact %}
+<a href="tel:+919400939888" class="font-bold text-white hover:underline">Admissions: +91 94009 39888</a>
+{% endblock %}
+
+{% block content %}
+<div id="km">
+
+    <!-- Hero: the crest is an arched window over a flowing ribbon; both carry through the page -->
+    <section class="km-hero" id="about" aria-labelledby="km-title">
+        <div class="km-wrap km-hero-grid">
+            <div class="km-intro">
+                <h1 id="km-title">KMM College of Arts &amp; Science</h1>
+                <p>Degrees with add-on courses at Thrikkakara, Kochi. Affiliated to Mahatma Gandhi University, Kottayam.</p>
+                <div class="km-actions">
+                    <a href="#apply" class="km-btn">Apply for admission</a>
+                    <a href="#courses" class="km-btn km-btn-quiet">See degrees and add-ons</a>
+                </div>
+            </div>
+            <div class="km-window">
+                <img src="{% static 'admission_system/images/logos/kmm_logo_crest_tall.png' %}" alt="KMM College crest" width="195" height="391">
+            </div>
+        </div>
+        <svg class="km-ribbon" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+            <path class="navy" d="M0 40C240 0 420 80 720 52S1200 4 1440 34V90H0Z"/>
+            <path class="white" d="M0 52C250 16 430 90 720 64S1200 20 1440 48V90H0Z"/>
+            <path class="red" d="M0 60C250 26 430 96 720 72S1200 30 1440 58V90H0Z"/>
+            <path class="base" d="M0 74C260 44 440 104 720 86S1200 50 1440 74V91H0Z"/>
+        </svg>
+    </section>
+
+    <section class="km-section" id="courses" aria-labelledby="km-courses-title">
+        <div class="km-wrap">
+            <h2 id="km-courses-title">Pick a degree, then add a skill</h2>
+            <p class="km-sub">Each degree has its own add-on courses. Choose one and it is filled into your application.</p>
+            <div class="km-arches">
+                {% for course in courses|dictsort:"id" %}
+                <article class="km-arch">
+                    <header>
+                        <h3>{{ course.name }}</h3>
+                        <p>{{ course.description }}</p>
+                        <button type="button" class="km-pick" data-course="{{ course.id }}">Apply<span class="sr-only"> for {{ course.name }}</span></button>
+                    </header>
+                    {% with addons=course.addon_courses.all %}
+                    {% if addons %}
+                    <ul aria-label="Add-on courses for {{ course.name }}">
+                        {% for addon in addons|dictsort:"id" %}
+                        <li><button type="button" data-course="{{ course.id }}" data-addon="{{ addon.name }}">{{ addon.name }}</button></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% endwith %}
+                </article>
+                {% empty %}
+                <p>Degree details are being updated. Call admissions on <a href="tel:+919400939888">+91 94009 39888</a>.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="km-section km-campus" aria-labelledby="km-campus-title">
+        <div class="km-wrap km-campus-grid">
+            <div>
+                <h2 id="km-campus-title">Inside the college</h2>
+                <p>KMM sets out to pair technology skills with ethical values and a sense of social responsibility, so that students leave ready for work and for what it asks of them.</p>
+                <p>On campus there are three computer labs, a college radio station, smart classrooms, seminar halls, a library and campus-wide Wi-Fi.</p>
+            </div>
+            <dl>
+                <div><dt>NAAC accreditation</dt><dd>B grade</dd></div>
+                <div><dt>Approved by</dt><dd>AICTE and Government of Kerala</dd></div>
+                <div><dt>Affiliated to</dt><dd>MG University, Kottayam</dd></div>
+                <div><dt>With the Jai Bharath Educational Foundation</dt><dd>Since 2002</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <!-- Application -->
+    <section class="km-section km-apply" id="apply" aria-labelledby="km-apply-title">
+        <div class="km-form-wrap">
+            <h2 id="km-apply-title">Apply for admission</h2>
+            <p class="km-sub">Keep your 10th marksheet, Aadhaar copy and a passport-size photo ready.</p>
+
+            <div class="km-card">
+                <ol class="km-steps" aria-label="Application steps">
+                    <li id="step-1-btn" class="km-step active" aria-current="step"><b>1</b><span>Student</span></li>
+                    <li id="step-2-btn" class="km-step"><b>2</b><span>Address</span></li>
+                    <li id="step-3-btn" class="km-step"><b>3</b><span>Family</span></li>
+                    <li id="step-4-btn" class="km-step"><b>4</b><span>Documents</span></li>
+                </ol>
+
+                <form method="post" action="{% url 'apply_admission' college.slug username cre_id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    {% if messages %}
+                    <div id="form-messages" role="alert">
+                        {% for message in messages %}
+                        <p class="km-note {% if message.tags == 'success' %}is-ok{% endif %}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div id="step-1" class="step-content">
+                        <div class="km-grid">
+                            <div class="km-field">
+                                <label for="{{ form.course.id_for_label }}">Degree programme{% if not form.course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.course }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.addon_course.id_for_label }}">Add-on course{% if not form.addon_course.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.addon_course }}
+                            </div>
+                            <div class="km-field km-wide">
+                                <label for="{{ form.name.id_for_label }}">Full name, as on your certificates{% if not form.name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.name }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.dob.id_for_label }}">Date of birth{% if not form.dob.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.dob }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.gender.id_for_label }}">Gender{% if not form.gender.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.gender }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.phone.id_for_label }}">Mobile number{% if not form.phone.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.phone }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.email.id_for_label }}">Email address{% if not form.email.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.aadhar_number.id_for_label }}">Aadhaar number{% if not form.aadhar_number.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.aadhar_number }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.blood_group.id_for_label }}">Blood group{% if not form.blood_group.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.blood_group }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.category.id_for_label }}">Category{% if not form.category.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.category }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.source.id_for_label }}">How did you hear about us?{% if not form.source.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.source }}
+                            </div>
+                        </div>
+                        <div class="km-nav km-nav-end">
+                            <button type="button" onclick="goToStep(2)" class="km-btn">Continue to address</button>
+                        </div>
+                    </div>
+
+                    <div id="step-2" class="step-content hidden">
+                        <div class="km-grid">
+                            <div class="km-field km-wide">
+                                <label for="{{ form.permanent_address.id_for_label }}">Permanent address{% if not form.permanent_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.permanent_address }}
+                            </div>
+                            <div class="km-field km-wide">
+                                <label for="{{ form.correspondence_address.id_for_label }}">Correspondence address{% if not form.correspondence_address.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.correspondence_address }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.state.id_for_label }}">State{% if not form.state.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.state }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.city.id_for_label }}">City or town{% if not form.city.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.city }}
+                            </div>
+                        </div>
+                        <div class="km-nav">
+                            <button type="button" onclick="goToStep(1)" class="km-back">Back</button>
+                            <button type="button" onclick="goToStep(3)" class="km-btn">Continue to family</button>
+                        </div>
+                    </div>
+
+                    <div id="step-3" class="step-content hidden">
+                        <fieldset><legend>Father</legend><div class="km-grid km-grid-3">
+                            <div class="km-field">
+                                <label for="{{ form.father_name.id_for_label }}">Name{% if not form.father_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_name }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.father_mobile.id_for_label }}">Mobile number{% if not form.father_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_mobile }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.father_occupation.id_for_label }}">Occupation{% if not form.father_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.father_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Mother</legend><div class="km-grid km-grid-3">
+                            <div class="km-field">
+                                <label for="{{ form.mother_name.id_for_label }}">Name{% if not form.mother_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_name }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.mother_mobile.id_for_label }}">Mobile number{% if not form.mother_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_mobile }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.mother_occupation.id_for_label }}">Occupation{% if not form.mother_occupation.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.mother_occupation }}
+                            </div>
+                        </div></fieldset>
+                        <fieldset><legend>Guardian or emergency contact</legend><div class="km-grid km-grid-3">
+                            <div class="km-field">
+                                <label for="{{ form.guardian_name.id_for_label }}">Name{% if not form.guardian_name.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_name }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.guardian_mobile.id_for_label }}">Mobile number{% if not form.guardian_mobile.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.guardian_mobile }}
+                            </div>
+                            <div class="km-field">
+                                <label for="{{ form.preferred_contact.id_for_label }}">Who should we contact first?{% if not form.preferred_contact.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.preferred_contact }}
+                            </div>
+                        </div></fieldset>
+                        <div class="km-nav">
+                            <button type="button" onclick="goToStep(2)" class="km-back">Back</button>
+                            <button type="button" onclick="goToStep(4)" class="km-btn">Continue to documents</button>
+                        </div>
+                    </div>
+
+                    <div id="step-4" class="step-content hidden">
+                        <div class="km-grid">
+                            <div class="km-field is-file">
+                                <label for="{{ form.photo.id_for_label }}">Passport-size photo{% if not form.photo.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.photo }}
+                                <span class="km-hint">JPEG or PNG, up to 2 MB</span>
+                            </div>
+                            <div class="km-field is-file">
+                                <label for="{{ form.doc_aadhar.id_for_label }}">Aadhaar card copy{% if not form.doc_aadhar.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_aadhar }}
+                                <span class="km-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="km-field is-file">
+                                <label for="{{ form.doc_10th.id_for_label }}">10th marksheet{% if not form.doc_10th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_10th }}
+                                <span class="km-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="km-field is-file">
+                                <label for="{{ form.doc_11th.id_for_label }}">11th marksheet{% if not form.doc_11th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_11th }}
+                                <span class="km-hint">Up to 5 MB</span>
+                            </div>
+                            <div class="km-field is-file">
+                                <label for="{{ form.doc_12th.id_for_label }}">12th marksheet{% if not form.doc_12th.field.required %} <small>(optional)</small>{% endif %}</label>
+                                {{ form.doc_12th }}
+                                <span class="km-hint">Up to 5 MB</span>
+                            </div>
+                        </div>
+                        <div class="km-fee">
+                            <div>
+                                <h3>Registration fee</h3>
+                                <p>Non-refundable. Pay by Google Pay or UPI on the next screen.</p>
+                            </div>
+                            <strong>&#8377;1,500</strong>
+                        </div>
+                        <div class="km-nav">
+                            <button type="button" onclick="goToStep(3)" class="km-back">Back</button>
+                            <button type="submit" id="submit-btn" class="km-btn hidden">Continue to payment</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="km-section" id="contact" aria-labelledby="km-contact-title">
+        <div class="km-wrap km-contact">
+            <div>
+                <h2 id="km-contact-title">Visit or call the college</h2>
+                <address>K.M.M. College of Arts &amp; Science<br>Thrikkakara, Kochi 682021<br>Ernakulam, Kerala</address>
+                <a class="km-link" href="https://www.google.com/maps/search/?api=1&amp;query=KMM+College+of+Arts+and+Science+Thrikkakara" target="_blank" rel="noopener">Open in Google Maps</a>
+            </div>
+            <dl>
+                <dt>Mobile</dt>
+                <dd><a href="tel:+919400939888">+91 94009 39888</a></dd>
+                <dd><a href="tel:+919037002130">+91 90370 02130</a></dd>
+                <dt>Office</dt>
+                <dd><a href="tel:+914842577567">0484 257 7567</a></dd>
+                <dt>Email</dt><dd><a href="mailto:kmmcollege.artsandscience@gmail.com">kmmcollege.artsandscience@gmail.com</a></dd>
+                <dt>Website</dt><dd><a href="https://www.kmmcollege.edu.in" target="_blank" rel="noopener">kmmcollege.edu.in</a></dd>
+            </dl>
+        </div>
+        <div class="km-wrap">
+            <img class="km-lockup" src="{% static 'admission_system/images/logos/kmm_logo_lockup.png' %}" alt="KMM College of Arts and Science, approved by AICTE and Government of Kerala, affiliated to MG University" width="1207" height="392" loading="lazy">
+        </div>
+    </section>
+</div>
+
+<style>
+    #km {
+        --navy: #18213b; --sky: #a9d5e5; --pale: #e8f4f9; --red: #b01f2a; --line: #cbdfe8; --ink: #18213b; --muted: #4b546e;
+        font-family: 'Karla', system-ui, sans-serif; color: var(--ink); background: #fff; overflow-x: clip;
+    }
+    #km h1, #km h2, #km h3, #km legend { font-family: 'Raleway', system-ui, sans-serif; font-weight: 800; font-variant-numeric: lining-nums; }
+    #km h2 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; text-wrap: balance; }
+    #km :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+    #km .km-wrap { max-width: 1120px; margin: 0 auto; }
+    #km .km-section { padding: clamp(3.5rem, 8vw, 6rem) 1.25rem; }
+    #km .km-sub { margin-top: .6rem; font-size: 1.15rem; line-height: 1.55; color: var(--muted); }
+    #km #courses, #km #apply, #km #contact { scroll-margin-top: 4.5rem; }
+
+    /* Hero */
+    #km .km-hero { position: relative; background: var(--pale); }
+    #km .km-hero-grid { display: grid; gap: 2rem; justify-items: center; padding: clamp(2.5rem, 6vw, 4rem) 1.25rem 1rem; text-align: center; }
+    #km h1 { font-size: clamp(2.5rem, 6vw, 4.6rem); line-height: 1.07; text-wrap: balance; }
+    #km .km-intro p { max-width: 32rem; margin: 1.1rem auto 0; font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.55; }
+    #km .km-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.75rem; }
+    #km .km-window { order: -1; display: grid; justify-items: center; align-items: end; width: 156px; padding: 22px 16px 0; border: 2px solid var(--sky); border-bottom: 0; border-radius: 999px 999px 0 0; background: #fff; box-shadow: 0 0 0 10px var(--pale), 0 0 0 12px var(--sky); }
+    #km .km-window img { width: 104px; height: auto; margin-bottom: .75rem; }
+    #km .km-ribbon { display: block; width: 100%; height: clamp(44px, 7vw, 90px); }
+    #km .km-ribbon .navy { fill: var(--navy); }
+    #km .km-ribbon .white, #km .km-ribbon .base { fill: #fff; }
+    #km .km-ribbon .red { fill: var(--red); }
+
+    /* Degrees: a colonnade of arches */
+    #km .km-arches { display: grid; gap: 1.25rem; margin-top: 2.5rem; }
+    #km .km-arch { display: flex; flex-direction: column; min-width: 0; border: 2px solid var(--sky); border-radius: 110px 110px 10px 10px; background: #fff; overflow: hidden; }
+    #km .km-arch header { display: flex; flex-direction: column; align-items: center; padding: 3rem 1rem 1.25rem; background: var(--pale); text-align: center; border-bottom: 2px solid var(--sky); }
+    #km .km-arch h3 { font-size: 1.45rem; line-height: 1.2; text-wrap: balance; }
+    #km .km-arch header p { margin-top: .4rem; font-size: .98rem; line-height: 1.45; color: var(--muted); }
+    #km .km-pick { min-height: 2.75rem; margin-top: 1rem; padding: .4rem 1.5rem; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 700; transition: background-color .2s, transform .12s; }
+    #km .km-pick:hover { background: var(--red); }
+    #km .km-pick:active { transform: scale(.97); }
+    #km .km-arch ul { padding: .25rem .5rem .5rem; }
+    #km .km-arch li + li { border-top: 1px solid var(--line); }
+    #km .km-arch li button { width: 100%; min-height: 2.75rem; padding: .7rem .4rem; text-align: center; font-weight: 500; line-height: 1.35; transition: color .2s, background-color .2s; }
+    #km .km-arch li button:hover { background: var(--pale); color: var(--red); }
+
+    /* Campus */
+    #km .km-campus { background: var(--navy); color: #fff; }
+    #km .km-campus-grid { display: grid; gap: 2.5rem; }
+    #km .km-campus p { max-width: 36rem; margin-top: 1rem; font-size: 1.12rem; line-height: 1.7; color: #d3dae9; }
+    #km .km-campus dl { align-self: start; border-top: 2px solid var(--sky); }
+    #km .km-campus dl div { display: flex; flex-direction: column-reverse; gap: .15rem; padding: 1rem 0; border-bottom: 1px solid #3a4566; }
+    #km .km-campus dd { font-family: 'Raleway', sans-serif; font-weight: 700; font-size: 1.4rem; line-height: 1.3; font-variant-numeric: lining-nums; }
+    #km .km-campus dt { font-size: .95rem; color: var(--sky); }
+
+    /* Buttons */
+    #km .km-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 3.1rem; padding: .7rem 1.6rem; border: 2px solid var(--navy); border-radius: 6px; background: var(--navy); color: #fff; font-weight: 600; transition: background-color .2s, transform .12s; }
+    #km .km-btn:hover { background: #0f1529; border-color: #0f1529; color: #fff; }
+    #km .km-btn:active { transform: scale(.98); }
+    #km .km-btn:disabled { opacity: .65; cursor: wait; }
+    #km .km-btn.hidden { display: none; }
+    #km .km-btn-quiet { background: transparent; color: var(--navy); }
+
+    /* Form */
+    #km .km-apply { background: var(--pale); }
+    #km .km-form-wrap { max-width: 820px; margin: 0 auto; }
+    #km .km-card { margin-top: 2rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 26px 50px -36px rgba(24,33,59,.45); }
+    #km .km-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px 4px 0; }
+    #km .km-step { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .85rem .2rem; border-top: 5px solid var(--line); color: var(--muted); font-size: .9rem; font-weight: 500; }
+    #km .km-step b { font-family: 'Raleway', sans-serif; font-size: 1.5rem; line-height: 1; }
+    #km .km-step.completed { border-top-color: var(--navy); color: var(--navy); }
+    #km .km-step.active { border-top-color: var(--red); color: var(--ink); font-weight: 600; }
+    #km form { padding: clamp(1.25rem, 5vw, 2.5rem); border-top: 1px solid var(--line); }
+    #km .km-grid { display: grid; gap: 1.25rem; }
+    #km .km-field { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+    #km .km-field[hidden] { display: none; }
+    #km .km-field:has(+ .km-field[hidden]) { grid-column: 1 / -1; }
+    #km .km-field label { font-weight: 600; }
+    #km .km-field label small, #km .km-hint { font-weight: 400; font-size: .85rem; color: var(--muted); }
+    #km .km-field input, #km .km-field select, #km .km-field textarea { width: 100%; min-height: 3rem; padding: .65rem .9rem; border: 1px solid #b6bcdc; border-radius: 6px; background-color: #fff; color: var(--ink); font-size: 1.05rem; }
+    #km .km-field select { padding-right: 2.5rem; }
+    #km fieldset input::placeholder { color: transparent; }
+    #km .km-field input:focus, #km .km-field select:focus, #km .km-field textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(24,33,59,.2); outline: none; }
+    #km .km-field.is-file { padding: 1rem; border: 1px dashed #b6bcdc; border-radius: 8px; }
+    #km .km-field input[type="file"] { padding: 0; border: 0; min-height: 0; font-size: .9rem; }
+    #km .km-field input[type="file"]::file-selector-button { margin-right: .75rem; padding: .5rem .9rem; border: 0; border-radius: 4px; background: var(--pale); color: var(--navy); font-weight: 600; cursor: pointer; }
+    #km fieldset + fieldset { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    #km legend { float: left; width: 100%; margin-bottom: .9rem; font-size: 1.5rem; color: var(--navy); }
+    #km legend + * { clear: both; }
+    #km .km-nav { display: flex; flex-direction: column-reverse; gap: .75rem; margin-top: 2rem; }
+    #km .km-back { min-height: 3rem; padding: .5rem 1rem; color: var(--muted); font-weight: 600; }
+    #km .km-back:hover { color: var(--navy); }
+    #km .km-note { margin-bottom: 1rem; padding: .9rem 1rem; border: 1px solid #f1b4b4; border-radius: 6px; background: #fdf0f0; color: #8d1c1c; font-weight: 500; }
+    #km .km-note.is-ok { border-color: #a6dcc3; background: #ecf9f2; color: #14502f; }
+    #km .km-fee { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.75rem; padding: 1.25rem 1.5rem; border-radius: 8px; background: var(--pale); }
+    #km .km-fee h3 { font-size: 1.6rem; }
+    #km .km-fee strong { font-family: 'Raleway', sans-serif; font-size: 2.8rem; color: #0f1529; }
+
+    #km .km-btn-quiet { background: #fff; }
+    #km .km-btn-quiet:hover { background: var(--navy); color: #fff; }
+    #km #apply .km-card { border-top: 4px solid var(--red); }
+
+    /* Contact */
+    #km .km-contact { display: grid; gap: 2.5rem; }
+    #km address { margin-top: 1rem; font-style: normal; font-size: 1.12rem; line-height: 1.7; }
+    #km .km-link { display: inline-block; margin-top: .9rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+    #km .km-contact dt { margin-top: .9rem; font-size: .95rem; color: var(--muted); }
+    #km .km-contact dt:first-child { margin-top: 0; }
+    #km .km-contact dd { font-weight: 700; font-size: 1.12rem; line-height: 1.75; overflow-wrap: anywhere; }
+    #km .km-contact dd a:hover { color: var(--red); text-decoration: underline; }
+    #km .km-lockup { width: 100%; max-width: 560px; height: auto; margin-top: 3rem; }
+
+    @media (min-width: 640px) {
+        #km .km-arches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #km .km-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #km .km-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+        #km .km-wide { grid-column: 1 / -1; }
+        #km .km-nav { flex-direction: row; justify-content: space-between; }
+        #km .km-nav-end { justify-content: flex-end; }
+    }
+    @media (min-width: 860px) {
+        #km .km-hero-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4rem; text-align: left; }
+        #km .km-intro { padding-bottom: 2rem; }
+        #km .km-intro p { margin-inline: 0; }
+        #km .km-actions { justify-content: flex-start; }
+        #km .km-window { order: 0; width: 300px; margin-right: 1rem; padding: 44px 20px 0; }
+        #km .km-window img { width: 190px; }
+        #km .km-arches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #km .km-campus-grid { grid-template-columns: 6fr 5fr; gap: 4rem; }
+        #km .km-contact { grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 1100px) {
+        #km .km-arches { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .9rem; }
+        #km .km-arch h3 { font-size: 1.25rem; }
+    }
+    @media (max-width: 639px) {
+        header a h2.text-xl { font-size: .9rem; line-height: 1.25; }
+        body header.sticky { padding-inline: 1rem; }
+        #km .km-actions .km-btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        #km * { transition: none; }
+    }
+</style>
+
+<script>
+    const COLLEGE_SLUG = '{{ college.slug|escapejs }}';
+
+    function currentStep() {
+        const el = document.querySelector('#km .step-content:not(.hidden)');
+        return el ? parseInt(el.id.replace('step-', ''), 10) : 1;
+    }
+
+    function executeStepTransition(step) {
+        document.querySelectorAll('#km .step-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('step-' + step).classList.remove('hidden');
+        for (let s = 1; s <= 4; s++) {
+            const item = document.getElementById('step-' + s + '-btn');
+            item.classList.toggle('active', s === step);
+            item.classList.toggle('completed', s < step);
+            if (s === step) item.setAttribute('aria-current', 'step');
+            else item.removeAttribute('aria-current');
+        }
+        document.getElementById('apply').scrollIntoView({ block: 'start' });
+    }
+
+    function goToStep(step) {
+        const from = currentStep();
+        const panel = document.getElementById('step-' + from);
+
+        if (step > from) {
+            const invalid = Array.from(panel.querySelectorAll('input:not([type="hidden"]), select, textarea'))
+                .find(field => !field.checkValidity());
+            if (invalid) { invalid.reportValidity(); return; }
+        }
+
+        const aadhaar = document.querySelector('#km input[name="aadhar_number"]').value.trim();
+        const courseId = document.querySelector('#km select[name="course"]').value;
+        if (from !== 1 || step <= from || !aadhaar || !courseId) { executeStepTransition(step); return; }
+
+        // Stop duplicate applications before the applicant fills in the rest
+        const button = panel.querySelector('button[onclick="goToStep(2)"]');
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Checking…';
+        const restore = () => { button.disabled = false; button.textContent = label; };
+        const query = new URLSearchParams({ aadhar_number: aadhaar, course_id: courseId, college_slug: COLLEGE_SLUG });
+
+        fetch('/api/check-duplicate/?' + query)
+            .then(response => response.json())
+            .then(data => {
+                restore();
+                let alertBox = document.getElementById('duplicate-alert');
+                if (data.exists) {
+                    if (!alertBox) {
+                        alertBox = document.createElement('p');
+                        alertBox.id = 'duplicate-alert';
+                        alertBox.className = 'km-note';
+                        alertBox.setAttribute('role', 'alert');
+                        panel.prepend(alertBox);
+                    }
+                    alertBox.textContent = data.message;
+                    document.getElementById('apply').scrollIntoView({ block: 'start' });
+                    return;
+                }
+                if (alertBox) alertBox.remove();
+                executeStepTransition(step);
+            })
+            .catch(() => { restore(); executeStepTransition(step); });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const courseSelect = document.querySelector('#km select[name="course"]');
+        const addonSelect = document.querySelector('#km select[name="addon_course"]');
+        let addonWatcher;
+        const addonField = addonSelect.closest('.km-field');
+        const syncAddonField = () => { addonField.hidden = addonSelect.options.length < 2; };
+        new MutationObserver(syncAddonField).observe(addonSelect, { childList: true });
+        syncAddonField();
+
+        // Programme list -> application form. The add-on options are loaded by
+        // college_base.html when the course changes, so wait for them to arrive.
+        document.querySelectorAll('#km [data-course]').forEach(button => {
+            button.addEventListener('click', () => {
+                const addon = button.dataset.addon || '';
+                if (addonWatcher) addonWatcher.disconnect();
+                courseSelect.value = button.dataset.course;
+                addonWatcher = new MutationObserver(() => {
+                    addonSelect.value = addon;
+                    addonWatcher.disconnect();
+                });
+                addonWatcher.observe(addonSelect, { childList: true });
+                courseSelect.dispatchEvent(new Event('change'));
+                executeStepTransition(1);
+                courseSelect.focus({ preventScroll: true });
+            });
+        });
+
+        // Enter moves to the next step instead of submitting a half-filled form
+        document.querySelector('#km form').addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.matches('input:not([type="file"])') && currentStep() < 4) {
+                event.preventDefault();
+                goToStep(currentStep() + 1);
+            }
+        });
+
+        document.addEventListener('click', event => {
+            const messages = document.getElementById('form-messages');
+            if (messages && event.target.closest('[onclick*="goToStep"]')) messages.hidden = true;
+        }, true);
+
+        // Show a server-side error on the step that holds the failing field
+        const failed = document.getElementById('id_{{ first_error_field|escapejs }}');
+        const panel = failed && failed.closest('.step-content');
+        if (panel) executeStepTransition(parseInt(panel.id.replace('step-', ''), 10));
+        else if (document.getElementById('form-messages')) document.getElementById('apply').scrollIntoView();
+    });
+</script>
+{% endblock %}
