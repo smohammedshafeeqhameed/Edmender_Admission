@@ -1,5 +1,4 @@
-
-name: Deploy Admission Pro Testing
+name: Admission Application Deployment
 
 on:
   push:
@@ -7,21 +6,32 @@ on:
       - stage
 
   workflow_dispatch:
+    inputs:
+      environment:
+        description: "Select deployment environment"
+        required: true
+        type: choice
+        options:
+          - testing
+          - production
 
 permissions:
   contents: read
-
-concurrency:
-  group: admission-pro-testing-deployment
-  cancel-in-progress: false
+  id-token: write
 
 jobs:
-  deploy:
-    name: Deploy to Testing EC2
+
+  # ==========================================
+  # TESTING DEPLOYMENT (SSH)
+  # ==========================================
+
+  deploy-testing:
+    name: Deploy Testing Server
+    if: github.event_name == 'push' || inputs.environment == 'testing'
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout stage branch
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Deploy to Testing EC2
@@ -30,80 +40,66 @@ jobs:
           host: ${{ secrets.TEST_EC2_HOST }}
           username: ${{ secrets.TEST_EC2_USER }}
           key: ${{ secrets.TEST_EC2_SSH_KEY }}
-          port: 22
-          command_timeout: 20m
-
           script: |
-            set -Eeuo pipefail
-
-            echo "======================================"
-            echo "Admission Pro Testing Deployment"
-            echo "======================================"
-
             cd /home/ubuntu/Admission_Pro
-
-            echo "Fetching latest stage branch..."
-            git fetch origin stage
-            git checkout stage
-            git reset --hard origin/stage
-
-            echo "Activating Python virtual environment..."
+            git pull origin stage
             source venv/bin/activate
-
-            echo "Installing Python requirements..."
             pip install -r requirements.txt
-
-            echo "Checking Django configuration..."
-            python manage.py check
-
-            echo "Checking migration plan..."
-            python manage.py migrate --plan
-
-            echo "Applying migrations to TESTING database..."
-            python manage.py migrate --noinput
-
-            echo "Collecting static files..."
+            python manage.py migrate
             python manage.py collectstatic --noinput
-
-            echo "Restarting testing Gunicorn service..."
             sudo systemctl restart admission-pro-testing
+            curl -f http://127.0.0.1:8000/
 
-            echo "Checking Gunicorn service status..."
+  # ==========================================
+  # PRODUCTION DEPLOYMENT (AWS OIDC + SSM)
+  # ==========================================
 
-            if ! sudo systemctl is-active --quiet admission-pro-testing; then
-              echo "ERROR: Gunicorn service is not active."
-              sudo systemctl status admission-pro-testing --no-pager -l
-              sudo journalctl -u admission-pro-testing -n 80 --no-pager
-              exit 1
-            fi
+  deploy-production:
+    name: Deploy Production Server
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
+    runs-on: ubuntu-latest
 
-            echo "Waiting for Django application health check..."
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-            HEALTH_CHECK_PASSED=false
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::493334324049:role/github-collegesadmission-production-role
+          aws-region: ap-south-1
 
-            for attempt in $(seq 1 12); do
-              if curl --fail --silent --show-error \
-                http://127.0.0.1:8000/ \
-                -o /dev/null; then
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
 
-                echo "Django health check passed on attempt ${attempt}."
-                HEALTH_CHECK_PASSED=true
-                break
-              fi
+      - name: Deploy production application through SSM
+        run: |
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "i-0dbae3b9bce8ceab5" \
+            --document-name "AWS-RunShellScript" \
+            --comment "GitHub Actions production deployment" \
+            --parameters 'commands=[
+              "cd /home/ubuntu/Edmender_Admission",
+              "git fetch origin stage",
+              "git checkout stage",
+              "git pull --ff-only origin stage",
+              "docker compose config --quiet",
+              "docker compose build web",
+              "docker compose up -d",
+              "docker compose exec -T web python manage.py check",
+              "curl -f http://127.0.0.1:8000/"
+            ]' \
+            --query "Command.CommandId" \
+            --output text)
 
-              echo "Attempt ${attempt}/12 failed. Waiting 5 seconds..."
-              sleep 5
-            done
+          echo "SSM Command ID: $COMMAND_ID"
 
-            if [ "$HEALTH_CHECK_PASSED" != "true" ]; then
-              echo "ERROR: Django health check failed."
+          aws ssm wait command-executed \
+            --command-id "$COMMAND_ID" \
+            --instance-id "i-0dbae3b9bce8ceab5"
 
-              sudo systemctl status admission-pro-testing --no-pager -l
-              sudo journalctl -u admission-pro-testing -n 80 --no-pager
-
-              exit 1
-            fi
-
-            echo "======================================"
-            echo "Testing deployment successful!"
-            echo "======================================"
+          aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "i-0dbae3b9bce8ceab5" \
+            --query "StandardOutputContent" \
+            --output text
