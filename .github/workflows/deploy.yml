@@ -1,5 +1,5 @@
 
-name: Deploy Admission Pro Testing
+name: Deploy Colleges Admission to EC2
 
 on:
   push:
@@ -8,102 +8,46 @@ on:
 
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: admission-pro-testing-deployment
-  cancel-in-progress: false
-
 jobs:
   deploy:
-    name: Deploy to Testing EC2
+    name: Deploy to Staging EC2
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout stage branch
-        uses: actions/checkout@v4
-
-      - name: Deploy to Testing EC2
+      - name: Deploy application through SSH
         uses: appleboy/ssh-action@v1.2.2
         with:
-          host: ${{ secrets.TEST_EC2_HOST }}
-          username: ${{ secrets.TEST_EC2_USER }}
-          key: ${{ secrets.TEST_EC2_SSH_KEY }}
-          port: 22
-          command_timeout: 20m
-
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            set -Eeuo pipefail
+            set -e
 
-            echo "======================================"
-            echo "Admission Pro Testing Deployment"
-            echo "======================================"
+            echo "Starting staging deployment"
 
-            cd /home/ubuntu/Admission_Pro
+            cd /home/ubuntu/Edmender_Admission
 
-            echo "Fetching latest stage branch..."
+            echo "Pulling latest stage branch"
             git fetch origin stage
             git checkout stage
-            git reset --hard origin/stage
+            git pull --ff-only origin stage
 
-            echo "Activating Python virtual environment..."
-            source venv/bin/activate
+            echo "Validating Docker Compose"
+            docker compose config --quiet
 
-            echo "Installing Python requirements..."
-            pip install -r requirements.txt
+            echo "Building and starting containers"
+            docker compose up -d --build
 
-            echo "Checking Django configuration..."
-            python manage.py check
+            echo "Running database migrations"
+            docker compose exec -T web python manage.py migrate --noinput
 
-            echo "Checking migration plan..."
-            python manage.py migrate --plan
+            echo "Collecting static files"
+            docker compose exec -T web python manage.py collectstatic --noinput
 
-            echo "Applying migrations to TESTING database..."
-            python manage.py migrate --noinput
+            echo "Checking Django application"
+            docker compose exec -T web python manage.py check
 
-            echo "Collecting static files..."
-            python manage.py collectstatic --noinput
+            echo "Checking application response"
+            curl --fail --silent --show-error http://127.0.0.1:8000/
 
-            echo "Restarting testing Gunicorn service..."
-            sudo systemctl restart admission-pro-testing
-
-            echo "Checking Gunicorn service status..."
-
-            if ! sudo systemctl is-active --quiet admission-pro-testing; then
-              echo "ERROR: Gunicorn service is not active."
-              sudo systemctl status admission-pro-testing --no-pager -l
-              sudo journalctl -u admission-pro-testing -n 80 --no-pager
-              exit 1
-            fi
-
-            echo "Waiting for Django application health check..."
-
-            HEALTH_CHECK_PASSED=false
-
-            for attempt in $(seq 1 12); do
-              if curl --fail --silent --show-error \
-                http://127.0.0.1:8000/ \
-                -o /dev/null; then
-
-                echo "Django health check passed on attempt ${attempt}."
-                HEALTH_CHECK_PASSED=true
-                break
-              fi
-
-              echo "Attempt ${attempt}/12 failed. Waiting 5 seconds..."
-              sleep 5
-            done
-
-            if [ "$HEALTH_CHECK_PASSED" != "true" ]; then
-              echo "ERROR: Django health check failed."
-
-              sudo systemctl status admission-pro-testing --no-pager -l
-              sudo journalctl -u admission-pro-testing -n 80 --no-pager
-
-              exit 1
-            fi
-
-            echo "======================================"
-            echo "Testing deployment successful!"
-            echo "======================================"
+            echo "Staging deployment completed successfully"
