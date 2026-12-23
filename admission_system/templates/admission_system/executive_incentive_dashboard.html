@@ -1,0 +1,104 @@
+{% extends 'admission_system/base.html' %}
+
+{% block title %}Incentive sign-off &middot; Edmender Executive Suite{% endblock %}
+
+{% block content %}
+<div class="ed-stack">
+    <!-- ===== Head ===== -->
+    <section class="relative overflow-hidden rounded-[28px] p-6 sm:p-9 reveal" style="background:linear-gradient(125deg,#FFF6D6 0%,#FFE9DD 55%,#EDE8FF 100%)">
+        <svg class="absolute right-4 top-1/2 -translate-y-1/2 w-[260px] hidden md:block" viewBox="0 0 260 220" aria-hidden="true">
+            <rect x="40" y="30" width="170" height="160" rx="22" fill="#fff" stroke="#1B1640" stroke-width="4"/>
+            <rect x="64" y="60" width="100" height="10" rx="5" fill="#EDE8FF"/>
+            <rect x="64" y="84" width="122" height="10" rx="5" fill="#EDE8FF"/>
+            <path d="M66 150 c14 -26 26 14 40 -6 s20 -20 30 0 s18 10 34 -8" fill="none" stroke="#6C4DFF" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="210" cy="40" r="22" fill="#FFC93C" class="ed-float"/>
+            <path d="M201 40 l7 7 l12 -13" fill="none" stroke="#1B1640" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="ed-float"/>
+            <circle cx="30" cy="190" r="9" fill="#FF6A4D" class="ed-float" style="animation-delay:-2s"/>
+        </svg>
+        <div class="relative max-w-xl">
+            <nav class="ed-crumbs" aria-label="Breadcrumb">
+                <a href="{% url 'executive_dashboard' %}">Overview</a><span class="sep">/</span>
+                <span class="here">Incentive sign-off</span>
+            </nav>
+            <span class="ed-eyebrow tone-sun mt-4"><i data-lucide="signature" class="w-3.5 h-3.5"></i> Final sign-off</span>
+            <h1 class="ed-title mt-2">The last word <span class="font-serif-i text-primary">is yours.</span></h1>
+            <p class="ed-sub mt-3">Finance has already checked and priced every payout below. Open a partner to approve or decline each one.</p>
+        </div>
+    </section>
+
+    <!-- ===== Summary ===== -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="ed-card ed-stat tone-iris reveal" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="users-round" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ awaiting_cre_count }}">{{ awaiting_cre_count }}</div>
+            <p class="ed-stat-label mt-2">Partners waiting</p>
+        </div>
+        <div class="ed-card ed-stat tone-sky reveal" style="--d:.05s" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="files" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ awaiting_app_count }}">{{ awaiting_app_count }}</div>
+            <p class="ed-stat-label mt-2">Payouts waiting</p>
+        </div>
+        <div class="ed-card ed-stat tone-sun reveal" style="--d:.1s;background:linear-gradient(150deg,#FFF6D6,#fff 65%)" data-tilt>
+            <span class="ed-icon-tile"><i data-lucide="indian-rupee" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" data-count="{{ awaiting_total_amount|floatformat:'0' }}" data-prefix="₹">₹{{ awaiting_total_amount|floatformat:"0" }}</div>
+            <p class="ed-stat-label mt-2">Total to sign off</p>
+        </div>
+    </section>
+
+    {% include 'admission_system/_other_years_waiting.html' with label='Incentive sign-offs' %}
+
+    <!-- ===== Partners ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div>
+                <h2 class="ed-section-title">Partners waiting on you</h2>
+                <p class="ed-section-sub">Open a partner to review each payout one by one.</p>
+            </div>
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[680px]">
+                <thead>
+                    <tr>
+                        <th>Partner</th>
+                        <th class="text-right">Payouts</th>
+                        <th class="text-right">Total</th>
+                        <th class="text-right">Waiting for</th>
+                        <th class="text-right"><span class="sr-only">Open</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cre in cre_rows %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'executive_incentive_cre_detail' cre.id %}" class="group flex items-center gap-3">
+                                <span class="ed-avatar" style="width:40px;height:40px;border-radius:50%;font-size:12px;--a1:#FFC93C;--a2:#FF6A4D">{{ cre.user.username|slice:":2"|upper }}</span>
+                                <span class="min-w-0">
+                                    <span class="block ed-strong group-hover:text-primary transition-colors">{{ cre.user.username }}</span>
+                                    <span class="block text-xs ed-muted">{{ cre.phone|default:cre.user.email|default:"—" }}</span>
+                                </span>
+                            </a>
+                        </td>
+                        <td class="text-right"><span class="ed-pill tone-sky no-dot">{{ cre.awaiting_count }}</span></td>
+                        <td class="text-right font-display font-bold text-base">₹{{ cre.awaiting_total|floatformat:"0" }}</td>
+                        <td class="text-right text-sm ed-muted whitespace-nowrap">{{ cre.oldest_awaiting_at|timesince }}</td>
+                        <td class="text-right">
+                            <a href="{% url 'executive_incentive_cre_detail' cre.id %}" class="ed-btn ed-btn-primary ed-btn-sm">Review <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="ed-empty tone-mint">
+                                <div class="ed-empty-art ed-float"><i data-lucide="check-check" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">You're all caught up</p>
+                                <p class="text-sm ed-muted mt-1">No payouts are waiting for your sign-off right now.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

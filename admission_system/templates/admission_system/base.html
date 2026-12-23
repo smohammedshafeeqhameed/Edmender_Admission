@@ -437,8 +437,8 @@
                     <a href="{% url 'executive_dashboard' %}" class="ed-side-link {% if url_name == 'executive_dashboard' %}is-active{% endif %}">
                         <span class="ed-side-ico"><i data-lucide="crown" class="w-4 h-4"></i></span> Overview
                     </a>
-                    <a href="{% url 'executive_commission_dashboard' %}" class="ed-side-link {% if url_name == 'executive_commission_dashboard' or url_name == 'executive_commission_cre_detail' %}is-active{% endif %}">
-                        <span class="ed-side-ico"><i data-lucide="gem" class="w-4 h-4"></i></span> Commission board
+                    <a href="{% url 'executive_incentive_dashboard' %}" class="ed-side-link {% if url_name == 'executive_incentive_dashboard' or url_name == 'executive_incentive_cre_detail' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="gem" class="w-4 h-4"></i></span> Incentive board
                     </a>
                 </div>
                 {% endif %}
@@ -449,8 +449,8 @@
                     <a href="{% url 'finance_dashboard' %}" class="ed-side-link {% if url_name == 'finance_dashboard' %}is-active{% endif %}">
                         <span class="ed-side-ico"><i data-lucide="wallet" class="w-4 h-4"></i></span> Fee verification
                     </a>
-                    <a href="{% url 'finance_commission_dashboard' %}" class="ed-side-link {% if url_name == 'finance_commission_dashboard' %}is-active{% endif %}">
-                        <span class="ed-side-ico"><i data-lucide="hand-coins" class="w-4 h-4"></i></span> Commissions
+                    <a href="{% url 'finance_incentive_dashboard' %}" class="ed-side-link {% if url_name == 'finance_incentive_dashboard' %}is-active{% endif %}">
+                        <span class="ed-side-ico"><i data-lucide="hand-coins" class="w-4 h-4"></i></span> Incentives
                     </a>
                 </div>
                 {% endif %}
@@ -523,7 +523,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    {% if is_dashboard %}{% include 'admission_system/_academic_year_filter.html' %}{% endif %}
+                    {% if is_dashboard and not hide_academic_year_filter %}{% include 'admission_system/_academic_year_filter.html' %}{% endif %}
                 </div>
             </header>
             <main class="ed-main flex-1">

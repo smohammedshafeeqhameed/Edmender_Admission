@@ -51,14 +51,14 @@
             <div class="ed-stat-value mt-5" data-count="{{ admitted_count }}">{{ admitted_count }}</div>
             <p class="ed-stat-label mt-2">Admitted</p>
         </div>
-        <div class="ed-card ed-stat {% if course.total_seats > 0 and course.available_seats <= 0 %}tone-coral{% else %}tone-bloom{% endif %} reveal col-span-2 xl:col-span-1" style="--d:.16s">
+        <div class="ed-card ed-stat {% if seats.is_full %}tone-coral{% else %}tone-bloom{% endif %} reveal col-span-2 xl:col-span-1" style="--d:.16s">
             <span class="ed-icon-tile"><i data-lucide="armchair" class="w-5 h-5"></i></span>
-            {% if course.total_seats > 0 %}
-            <div class="ed-stat-value mt-5">{{ course.available_seats }}<span class="text-lg ed-muted font-semibold"> / {{ course.total_seats }}</span></div>
-            <p class="ed-stat-label mt-2">{% if course.available_seats <= 0 %}Seats full{% else %}Seats available{% endif %}</p>
+            {% if seats.is_tracked %}
+            <div class="ed-stat-value mt-5">{{ seats.available }}<span class="text-lg ed-muted font-semibold"> / {{ seats.total }}</span></div>
+            <p class="ed-stat-label mt-2">{% if seats.is_full %}Seats full{% else %}Seats available{% endif %}{% if selected_academic_year %} &middot; {{ selected_academic_year.name }}{% endif %}</p>
             {% else %}
-            <div class="ed-stat-value mt-5 ed-muted" style="font-size:1.5rem">Not tracked</div>
-            <p class="ed-stat-label mt-2">Seat capacity</p>
+            <div class="ed-stat-value mt-5 ed-muted" style="font-size:1.5rem">Not set</div>
+            <p class="ed-stat-label mt-2">Seat capacity{% if selected_academic_year %} &middot; {{ selected_academic_year.name }}{% endif %}</p>
             {% endif %}
         </div>
     </section>
@@ -106,8 +106,8 @@
                         <td>{{ app.source|default:"—" }}</td>
                         <td>{% if app.payment_status == 'Success' %}<span class="ed-pill tone-mint">Confirmed</span>{% else %}<span class="ed-pill tone-sun">{{ app.payment_status }}</span>{% endif %}</td>
                         <td>
-                            {% if app.status == 'Admitted' %}<span class="ed-pill tone-sky">Admitted</span>
-                            {% elif app.status == 'Removed' %}<span class="ed-pill tone-coral">Removed</span>
+                            {% if app.status == 'Admitted' %}<span class="ed-pill tone-sky">Admitted {{ app.admission_year.name }}</span>
+                            {% elif app.status == 'Removed' %}<span class="ed-pill tone-coral">Removed {{ app.admission_year.name }}</span>
                             {% else %}<span class="ed-pill tone-ink">Applied</span>{% endif %}
                         </td>
                         <td>{% if app.closed_by %}{{ app.closed_by.get_full_name|default:app.closed_by.username }}{% else %}<span class="ed-muted">—</span>{% endif %}</td>

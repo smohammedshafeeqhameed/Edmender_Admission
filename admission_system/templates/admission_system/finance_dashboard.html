@@ -23,7 +23,7 @@
             <h1 class="ed-title mt-3">Hello, {{ request.user.first_name|default:request.user.username }} <span class="font-serif-i" style="color:#0EA67F">let's clear the queue.</span></h1>
             <p class="ed-sub mt-3 flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4"></i> {% now "l, j F Y" %}</p>
             <div class="mt-6 flex flex-wrap gap-3">
-                <a href="{% url 'finance_commission_dashboard' %}" class="ed-btn ed-btn-sunny"><i data-lucide="badge-percent" class="w-4 h-4"></i> Commission claims</a>
+                <a href="{% url 'finance_incentive_dashboard' %}" class="ed-btn ed-btn-sunny"><i data-lucide="badge-percent" class="w-4 h-4"></i> Incentive claims</a>
             </div>
         </div>
     </section>
@@ -78,6 +78,8 @@
             {% endfor %}
         </div>
     </section>
+
+    {% include 'admission_system/_other_years_waiting.html' with label='Payments to verify' %}
 
     <!-- ===== Queue ===== -->
     <section class="ed-card overflow-hidden reveal" id="queue">

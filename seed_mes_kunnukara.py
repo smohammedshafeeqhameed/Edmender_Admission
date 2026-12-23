@@ -83,9 +83,10 @@ def seed(dry_run=False):
         offered = [name for name, _, _ in COURSES]
         for course in college.courses.exclude(name__in=offered):
             applications = course.applications.count()
-            if applications or course.total_seats or course.occupied_seats:
+            has_seats = course.seat_allocations.filter(total_seats__gt=0).exists()
+            if applications or has_seats:
                 print(f"  ! kept {course.name}: {applications} application(s), "
-                      f"{course.total_seats} seats. Review it in Django admin.")
+                      f"seats set for some academic year: {has_seats}. Review it in Django admin.")
             else:
                 print(f"  - removed {course.name}")
                 course.delete()

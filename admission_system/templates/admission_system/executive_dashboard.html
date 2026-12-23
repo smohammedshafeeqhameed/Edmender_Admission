@@ -61,23 +61,23 @@
         <div class="flex flex-wrap gap-2">
             {% if pending_partner_approvals > 0 %}<span class="ed-pill tone-iris no-dot"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i> {{ pending_partner_approvals }} partner{{ pending_partner_approvals|pluralize }} to approve</span>{% endif %}
             {% if pending_verification_count > 0 %}<span class="ed-pill tone-sky no-dot"><i data-lucide="receipt" class="w-3.5 h-3.5"></i> {{ pending_verification_count }} payment{{ pending_verification_count|pluralize }} to verify</span>{% endif %}
-            {% if pending_commission_count > 0 %}<span class="ed-pill tone-coral no-dot"><i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> {{ pending_commission_count }} commission{{ pending_commission_count|pluralize }} with finance</span>{% endif %}
+            {% if pending_incentive_count > 0 %}<span class="ed-pill tone-coral no-dot"><i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> {{ pending_incentive_count }} incentive{{ pending_incentive_count|pluralize }} with finance</span>{% endif %}
         </div>
     </section>
     {% endif %}
 
-    <!-- ===== Commission desk: the one thing on this portal you act on ===== -->
-    <a href="{% url 'executive_commission_dashboard' %}" class="group relative overflow-hidden rounded-[26px] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 reveal transition-transform duration-500 hover:-translate-y-1" style="background:linear-gradient(115deg,#FFC93C 0%,#FFB13C 45%,#FF8A5B 100%);box-shadow:0 20px 40px -18px rgba(255,138,91,.6)">
+    <!-- ===== Incentive desk: the one thing on this portal you act on ===== -->
+    <a href="{% url 'executive_incentive_dashboard' %}" class="group relative overflow-hidden rounded-[26px] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 reveal transition-transform duration-500 hover:-translate-y-1" style="background:linear-gradient(115deg,#FFC93C 0%,#FFB13C 45%,#FF8A5B 100%);box-shadow:0 20px 40px -18px rgba(255,138,91,.6)">
         <svg class="absolute -right-6 -bottom-8 w-44 h-44 opacity-30 ed-spin-slow" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#1B1640" stroke-width="2"><circle cx="50" cy="50" r="40" stroke-dasharray="2 6"/><circle cx="50" cy="50" r="26"/></g></svg>
         <div class="relative flex items-center gap-5">
             <span class="relative w-14 h-14 rounded-2xl grid place-items-center bg-[#1B1640] text-[#FFC93C] shrink-0">
                 <i data-lucide="signature" class="w-7 h-7"></i>
-                {% if awaiting_executive_commission_count > 0 %}<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full grid place-items-center bg-white text-[11px] font-extrabold text-[#1B1640]">{{ awaiting_executive_commission_count }}</span>{% endif %}
+                {% if awaiting_executive_incentive_count > 0 %}<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full grid place-items-center bg-white text-[11px] font-extrabold text-[#1B1640]">{{ awaiting_executive_incentive_count }}</span>{% endif %}
             </span>
             <div class="text-[#1B1640]">
-                <h2 class="font-display font-extrabold text-xl sm:text-2xl">Commission sign-off</h2>
-                {% if awaiting_executive_commission_count > 0 %}
-                <p class="mt-1 font-medium"><strong>{{ awaiting_executive_commission_count }}</strong> payout{{ awaiting_executive_commission_count|pluralize }} approved by finance and waiting for your final word.</p>
+                <h2 class="font-display font-extrabold text-xl sm:text-2xl">Incentive sign-off</h2>
+                {% if awaiting_executive_incentive_count > 0 %}
+                <p class="mt-1 font-medium"><strong>{{ awaiting_executive_incentive_count }}</strong> payout{{ awaiting_executive_incentive_count|pluralize }} approved by finance and waiting for your final word.</p>
                 {% else %}
                 <p class="mt-1 font-medium opacity-80">Nothing is waiting on you. Browse partners and past sign-offs whenever you like.</p>
                 {% endif %}
@@ -85,6 +85,8 @@
         </div>
         <span class="relative ed-btn ed-btn-dark shrink-0">Open the desk <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i></span>
     </a>
+
+    {% include 'admission_system/_other_years_waiting.html' with label='Incentive sign-offs' %}
 
     <!-- ===== KPIs ===== -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -121,7 +123,7 @@
         </div>
         <div class="ed-card ed-stat tone-coral reveal" style="--d:.24s" data-tilt>
             <span class="ed-icon-tile"><i data-lucide="badge-percent" class="w-5 h-5"></i></span>
-            <div class="ed-stat-value mt-5" data-count="{{ approved_commission_payout|floatformat:'0' }}" data-prefix="₹">₹{{ approved_commission_payout|floatformat:"0" }}</div>
+            <div class="ed-stat-value mt-5" data-count="{{ approved_incentive_payout|floatformat:'0' }}" data-prefix="₹">₹{{ approved_incentive_payout|floatformat:"0" }}</div>
             <p class="ed-stat-label mt-2">Approved payouts</p>
         </div>
         <div class="ed-card ed-stat tone-iris reveal" style="--d:.28s" data-tilt>
@@ -129,7 +131,7 @@
             <div class="ed-stat-value mt-5"><span data-count="{{ seat_utilization_pct }}">{{ seat_utilization_pct }}</span><span class="text-xl ed-muted">%</span></div>
             <p class="ed-stat-label mt-2">Seats filled</p>
             <div class="ed-meter mt-3"><span style="width: {{ seat_utilization_pct }}%; max-width:100%"></span></div>
-            <p class="text-xs ed-muted mt-2">{{ occupied_seats }} of {{ total_seats }} seats</p>
+            <p class="text-xs ed-muted mt-2">{% if total_seats %}{{ occupied_seats }} of {{ total_seats }} seats filled{% else %}No seats set{% endif %}{% if selected_academic_year %} &middot; {{ selected_academic_year.name }}{% endif %}</p>
         </div>
     </section>
 
@@ -235,10 +237,12 @@
                         <td class="text-right font-semibold">{{ row.total_applications }}</td>
                         <td class="text-right font-semibold" style="color:#0EA67F">{{ row.admitted }}</td>
                         <td class="text-right">
+                            {% if not row.total_seats %}<span class="text-xs ed-muted italic">Seats not set</span>{% else %}
                             <div class="flex items-center justify-end gap-2.5">
                                 <div class="ed-meter w-24"><span style="width: {{ row.utilization_pct }}%; max-width:100%"></span></div>
                                 <span class="font-semibold w-10 text-right">{{ row.utilization_pct }}%</span>
                             </div>
+                            {% endif %}
                         </td>
                         <td class="text-right font-display font-bold">₹{{ row.revenue|floatformat:"0" }}</td>
                     </tr>

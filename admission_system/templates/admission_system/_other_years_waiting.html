@@ -1,0 +1,22 @@
+{% comment %}
+   Shown on a page filtered by Academic Year when requests that still need
+   action sit in another year, so switching the filter never hides them.
+   Needs `other_year_waiting` = [(AcademicYear, count)]; `label` names what is
+   waiting.
+{% endcomment %}
+{% if other_year_waiting %}
+<div role="status" class="ed-card tone-sun p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 reveal" style="background:var(--sun-soft);border-color:transparent">
+    <span class="ed-icon-tile"><i data-lucide="calendar-clock" class="w-5 h-5"></i></span>
+    <p class="text-sm font-semibold sm:flex-1" style="color:#8A5A00">{{ label }} waiting in other academic years:</p>
+    <ul class="flex flex-wrap gap-2">
+        {% for year, count in other_year_waiting %}
+        <li>
+            <a href="?academic_year={{ year.pk }}{% if active_college %}&amp;college={{ active_college.pk }}{% endif %}" class="ed-btn ed-btn-ghost ed-btn-sm">
+                {{ year.name }} &bull; {{ count }}
+                <span class="sr-only">waiting, show that year</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

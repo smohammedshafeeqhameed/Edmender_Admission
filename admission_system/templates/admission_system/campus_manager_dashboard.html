@@ -85,9 +85,9 @@
                         <dd class="font-display font-bold text-xl" style="color:#0EA67F">{{ data.paid }}</dd>
                         <dt class="text-[10px] font-bold uppercase tracking-[0.1em] ed-muted mt-0.5">Paid</dt>
                     </div>
-                    <div class="rounded-2xl py-3" style="background:{% if data.course.total_seats > 0 and data.course.available_seats <= 0 %}var(--coral-soft){% else %}var(--iris-soft){% endif %}">
-                        {% if data.course.total_seats > 0 %}
-                        <dd class="font-display font-bold text-xl" style="color:{% if data.course.available_seats <= 0 %}#D9432A{% else %}var(--iris){% endif %}">{{ data.course.available_seats }}<span class="text-xs ed-muted">/{{ data.course.total_seats }}</span></dd>
+                    <div class="rounded-2xl py-3" style="background:{% if data.seats.is_full %}var(--coral-soft){% else %}var(--iris-soft){% endif %}">
+                        {% if data.seats.is_tracked %}
+                        <dd class="font-display font-bold text-xl" style="color:{% if data.seats.is_full %}#D9432A{% else %}var(--iris){% endif %}">{{ data.seats.available }}<span class="text-xs ed-muted"> / {{ data.seats.total }}</span></dd>
                         {% else %}
                         <dd class="font-display font-bold text-sm ed-muted pt-1.5">Not set</dd>
                         {% endif %}
@@ -95,8 +95,8 @@
                     </div>
                 </dl>
 
-                {% if data.course.total_seats > 0 %}
-                <div class="ed-meter mt-4"><span style="width: {% widthratio data.course.occupied_seats data.course.total_seats 100 %}%; max-width:100%"></span></div>
+                {% if data.seats.is_tracked %}
+                <div class="ed-meter mt-4"><span style="width: {{ data.seats.percent_filled }}%; max-width:100%"></span></div>
                 {% endif %}
 
                 <div class="mt-5 pt-4 border-t border-dashed border-[color:var(--line-2)] flex items-center justify-between gap-3 mt-auto">
@@ -162,7 +162,11 @@
                             {% if app.addon_course %}<span class="block text-xs ed-muted mt-1">+ {{ app.addon_course }}</span>{% endif %}
                         </td>
                         <td class="font-semibold">{{ app.referred_by.user.username|default:"Direct" }}</td>
-                        <td>{% if app.closed_by %}{{ app.closed_by.get_full_name|default:app.closed_by.username }}{% else %}<span class="ed-muted text-xs">Not yet</span>{% endif %}</td>
+                        <td>
+                            {% if app.closed_by %}{{ app.closed_by.get_full_name|default:app.closed_by.username }}{% else %}<span class="ed-muted text-xs">Not yet</span>{% endif %}
+                            {% if app.status == 'Admitted' %}<span class="block text-xs font-semibold mt-1" style="color:#0EA67F">Admitted {{ app.admission_year.name }}</span>
+                            {% elif app.status == 'Removed' %}<span class="block text-xs font-semibold mt-1" style="color:#D9432A">Removed {{ app.admission_year.name }}</span>{% endif %}
+                        </td>
                         <td>
                             {% if app.payment_status == 'Success' %}<span class="ed-pill tone-mint">Paid</span>
                             {% elif app.payment_status == 'Pending Verification' %}<span class="ed-pill tone-sun ed-pill-live">Being checked</span>

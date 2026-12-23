@@ -150,7 +150,7 @@
                         <th>Referred by</th>
                         <th>Closed by</th>
                         <th>Applied</th>
-                        <th class="text-right">Commission</th>
+                        <th class="text-right">Incentive</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -176,37 +176,37 @@
                         <td>{{ referral.source|default:"—" }}</td>
                         <td class="whitespace-nowrap ed-muted text-xs">{{ referral.applied_at|date:"d M Y" }}</td>
                         <td class="text-right">
-                            {% if referral.eligible_for_commission %}
-                                {% if referral.commission_status == 'Not Applied' %}
-                                <form method="post" action="{% url 'cre_apply_commission' referral.id %}" class="inline"
-                                    onsubmit="return confirm('Apply for commission on {{ referral.student.name|escapejs }}? This goes to the Finance team for review.');">
+                            {% if referral.eligible_for_incentive %}
+                                {% if referral.incentive_status == 'Not Applied' %}
+                                <form method="post" action="{% url 'cre_apply_incentive' referral.id %}" class="inline"
+                                    onsubmit="return confirm('Apply for incentive on {{ referral.student.name|escapejs }}? This goes to the Finance team for review.');">
                                     {% csrf_token %}
                                     <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm">
                                         <i data-lucide="hand-coins" class="w-4 h-4"></i> Apply
                                     </button>
                                 </form>
-                                {% elif referral.commission_status == 'Pending' %}
+                                {% elif referral.incentive_status == 'Pending' %}
                                 <span class="ed-pill tone-sun">With finance</span>
-                                {% elif referral.commission_status == 'Finance Approved' %}
+                                {% elif referral.incentive_status == 'Finance Approved' %}
                                 <span class="ed-pill tone-sky">With executive</span>
-                                {% elif referral.commission_status == 'Approved' %}
+                                {% elif referral.incentive_status == 'Approved' %}
                                 <span class="ed-pill tone-mint">Approved</span>
-                                {% elif referral.commission_status == 'Settled' %}
+                                {% elif referral.incentive_status == 'Settled' %}
                                 <span class="inline-flex items-center gap-2">
                                     <span class="ed-pill tone-iris">Settled</span>
-                                    {% if referral.commission_receipt %}
-                                    <a href="{{ referral.commission_receipt.url }}" target="_blank" rel="noopener" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="View payment receipt" aria-label="View payment receipt">
+                                    {% if referral.incentive_receipt %}
+                                    <a href="{{ referral.incentive_receipt.url }}" target="_blank" rel="noopener" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="View payment receipt" aria-label="View payment receipt">
                                         <i data-lucide="file-text" class="w-4 h-4"></i>
                                     </a>
                                     {% endif %}
                                 </span>
-                                {% elif referral.commission_status == 'Rejected' %}
+                                {% elif referral.incentive_status == 'Rejected' %}
                                 <span class="inline-flex items-center gap-2">
                                     <span class="ed-pill tone-coral">Not approved</span>
-                                    <form method="post" action="{% url 'cre_apply_commission' referral.id %}" class="inline"
-                                        onsubmit="return confirm('Re-apply for commission on {{ referral.student.name|escapejs }}?');">
+                                    <form method="post" action="{% url 'cre_apply_incentive' referral.id %}" class="inline"
+                                        onsubmit="return confirm('Re-apply for incentive on {{ referral.student.name|escapejs }}?');">
                                         {% csrf_token %}
-                                        <button type="submit" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Re-apply" aria-label="Re-apply for commission">
+                                        <button type="submit" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Re-apply" aria-label="Re-apply for incentive">
                                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                                         </button>
                                     </form>

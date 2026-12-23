@@ -85,7 +85,7 @@
             <div class="reveal mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold ed-sub" style="--d:.32s">
                 <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-mint"></i> Verified fee receipts</span>
                 <span class="inline-flex items-center gap-2"><i data-lucide="radar" class="w-4 h-4 text-primary"></i> Live application status</span>
-                <span class="inline-flex items-center gap-2"><i data-lucide="hand-heart" class="w-4 h-4 text-coral"></i> Fair, visible commissions</span>
+                <span class="inline-flex items-center gap-2"><i data-lucide="hand-heart" class="w-4 h-4 text-coral"></i> Fair, visible incentives</span>
             </div>
         </div>
 
@@ -184,7 +184,7 @@
             <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full" style="background:var(--coral-soft)"></div>
             <span class="ed-icon-tile relative"><i data-lucide="megaphone" class="w-5 h-5"></i></span>
             <h3 class="relative mt-6 font-display font-bold text-2xl">Admission partners</h3>
-            <p class="relative mt-3 ed-sub leading-relaxed">Share one smart link per campus, watch every referral move in real time, and claim your commission with a clear, auditable trail.</p>
+            <p class="relative mt-3 ed-sub leading-relaxed">Share one smart link per campus, watch every referral move in real time, and claim your incentive with a clear, auditable trail.</p>
             <a href="{% url 'register_cre' %}" class="relative mt-6 text-sm font-bold text-coral inline-flex items-center gap-1.5 hover:gap-2.5 transition-all">Join the partner programme <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
         </article>
         <article class="reveal ed-card ed-card-hover tone-mint p-7 relative overflow-hidden" style="--d:.2s" data-tilt>
@@ -221,7 +221,7 @@
                     {% if forloop.counter == 1 %}Share your link{% elif forloop.counter == 2 %}Student applies{% elif forloop.counter == 3 %}Fee gets verified{% else %}Seat &amp; reward{% endif %}
                 </h3>
                 <p class="mt-2 text-sm text-white/70 leading-relaxed">
-                    {% if forloop.counter == 1 %}Each partner gets a personal link for every campus they represent.{% elif forloop.counter == 2 %}A guided form collects details, documents and the registration fee.{% elif forloop.counter == 3 %}Finance confirms the payment and the campus sees it instantly.{% else %}The campus admits the student and the partner&rsquo;s commission moves forward.{% endif %}
+                    {% if forloop.counter == 1 %}Each partner gets a personal link for every campus they represent.{% elif forloop.counter == 2 %}A guided form collects details, documents and the registration fee.{% elif forloop.counter == 3 %}Finance confirms the payment and the campus sees it instantly.{% else %}The campus admits the student and the partner&rsquo;s incentive moves forward.{% endif %}
                 </p>
             </div>
             {% endfor %}
@@ -283,7 +283,7 @@
         <div class="reveal ed-card ed-card-hover tone-iris p-7 md:col-span-4 relative overflow-hidden min-h-[260px]">
             <span class="ed-icon-tile"><i data-lucide="activity" class="w-5 h-5"></i></span>
             <h3 class="mt-5 font-display font-bold text-2xl">A live pipeline you can feel</h3>
-            <p class="mt-2 ed-sub max-w-md">See each referral the moment it lands, which campus it&rsquo;s for, who closed it and where its commission stands.</p>
+            <p class="mt-2 ed-sub max-w-md">See each referral the moment it lands, which campus it&rsquo;s for, who closed it and where its incentive stands.</p>
             <div class="absolute right-6 bottom-6 hidden md:flex flex-col gap-2 w-64" aria-hidden="true">
                 <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[color:var(--line)] shadow-sm ed-float" style="animation-delay:-1s"><span class="ed-avatar" style="width:32px;height:32px;border-radius:10px;font-size:12px">A</span><span class="text-xs font-bold flex-1">Arjun &middot; BBA</span><span class="ed-pill tone-mint" style="font-size:10px">Paid</span></div>
                 <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[color:var(--line)] shadow-sm ed-float" style="animation-delay:-3s;--a1:#FF8A3D;--a2:#FFC93C"><span class="ed-avatar" style="width:32px;height:32px;border-radius:10px;font-size:12px;--a1:#FF8A3D;--a2:#FFC93C">N</span><span class="text-xs font-bold flex-1">Nidha &middot; Nursing</span><span class="ed-pill tone-sun" style="font-size:10px">Review</span></div>
@@ -304,7 +304,7 @@
         </div>
         <div class="reveal ed-card ed-card-hover tone-coral p-7 md:col-span-2" style="--d:.16s">
             <span class="ed-icon-tile"><i data-lucide="hand-coins" class="w-5 h-5"></i></span>
-            <h3 class="mt-5 font-display font-bold text-xl">Commission trail</h3>
+            <h3 class="mt-5 font-display font-bold text-xl">Incentive trail</h3>
             <p class="mt-2 ed-sub text-sm">Eligibility, finance review, executive approval and settlement &mdash; every hop on record.</p>
         </div>
         <div class="reveal ed-card ed-card-hover tone-sky p-7 md:col-span-2" style="--d:.2s">

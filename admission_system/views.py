@@ -1,8 +1,9 @@
 import os
 import re
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
-from django.db.models import Q, Count, Sum, Min
-from django.db.models.functions import TruncMonth
+from django.db.models import Q, Count, Sum, Min, QuerySet
+from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 from datetime import timedelta
 from django.views import View
@@ -11,10 +12,13 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth import login, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.contrib import messages
 from .forms import CRERegistrationForm, StudentAdmissionForm, AdminAssignStaffRoleForm
 from .models import CREProfile, College, Application, Student, Course
+from .models import AcademicYear, CourseSeatAllocation, SeatsFullError
+from .seats import SeatSummary, college_seat_summaries, seat_summaries, seat_summaries_by_year
+from .utils import academic_year_q as _academic_year_q
 import csv
 from django.http import HttpResponse, Http404
 import boto3
@@ -28,6 +32,10 @@ from django.template.loader import get_template
 from .utils import is_username_taken, suggest_unique_username
 
 logger = logging.getLogger(__name__)
+
+# Upper bound for a course's seats in one year - far above any real intake,
+# and stops an absurd number from overflowing the database column.
+MAX_SEATS_PER_COURSE = 10000
 
 
 class CampusManagerRequiredMixin(UserPassesTestMixin):
@@ -73,14 +81,14 @@ class AcademicYearFilterMixin:
 
     - exposes it as `self.academic_year` (an AcademicYear or None) so a
       view's get_context_data/get can scope its own querysets with
-      `self.academic_year_date_filter(...)`;
+      `self.academic_year_q(...)`;
     - injects `academic_years` (all, for the dropdown), `selected_academic_year`,
       and `current_academic_year_id` into the template context, so the
       Academic Year filter in base.html has what it needs on every
       portal page that mixes this in.
 
     Mix this into any dashboard/portal View or TemplateView; it does not
-    change behaviour for a view that doesn't call academic_year_date_filter.
+    change behaviour for a view that doesn't call academic_year_q.
     """
     def dispatch(self, request, *args, **kwargs):
         from .models import AcademicYear
@@ -89,9 +97,33 @@ class AcademicYearFilterMixin:
         self.current_academic_year = AcademicYear.get_current()
         return super().dispatch(request, *args, **kwargs)
 
-    def academic_year_date_filter(self, field_path='applied_at'):
-        from .utils import academic_year_date_filter as _build_filter
-        return _build_filter(self.academic_year, field_path)
+    def academic_year_q(self, prefix=''):
+        """Q() for the applications of the selected year - see utils.academic_year_q."""
+        return _academic_year_q(self.academic_year, prefix)
+
+    def year_applications(self) -> QuerySet[Application]:
+        """
+        Applications of the selected year. A page that shows the year filter
+        must build every list, count and total from this (or from
+        academic_year_q) - test_year_scope fails if one of them does not.
+        """
+        return Application.objects.filter(self.academic_year_q())
+
+    def waiting_in_other_years(self, waiting: QuerySet[Application]) -> list[tuple[AcademicYear, int]]:
+        """
+        [(year, count)] of the requests in `waiting` that belong to a year other
+        than the selected one, so filtering by year never silently hides work
+        that still needs someone to act on it.
+        """
+        if not self.academic_year:
+            return []
+        years = [year for year in AcademicYear.objects.all() if year.pk != self.academic_year.pk]
+        if not years:
+            return []
+        counts = waiting.aggregate(**{
+            f'year_{year.pk}': Count('id', filter=_academic_year_q(year)) for year in years
+        })
+        return [(year, counts[f'year_{year.pk}']) for year in years if counts[f'year_{year.pk}']]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -125,11 +157,11 @@ class AdminDashboardView(AcademicYearFilterMixin, SuperuserRequiredMixin, Templa
         pending_cres = CREProfile.objects.filter(is_approved=False).select_related('user').order_by('-user__date_joined')
 
         # Students/applications are scoped to the selected academic year
-        # (by Application.applied_at); CRE/college counts are catalog
+        # (see utils.academic_year_q); CRE/college counts are catalog
         # totals and stay global - they aren't a per-year "performance"
         # metric the way enrollments/revenue are.
-        total_students = Student.objects.filter(**self.academic_year_date_filter('applications__applied_at')).distinct().count()
-        total_applications = Application.objects.filter(**self.academic_year_date_filter('applied_at')).count()
+        total_students = Student.objects.filter(self.academic_year_q('applications__')).distinct().count()
+        total_applications = Application.objects.filter(self.academic_year_q()).count()
 
         context.update({
             'total_students': total_students,
@@ -264,7 +296,7 @@ class AdminCREDetailView(AcademicYearFilterMixin, SuperuserRequiredMixin, Templa
         # All referrals (students applied through this CRE), scoped to the
         # selected academic year
         referrals = Application.objects.filter(
-            referred_by=cre_profile, **self.academic_year_date_filter('applied_at')
+            self.academic_year_q(), referred_by=cre_profile
         ).select_related('student', 'college', 'course').order_by('-applied_at')
         
         context.update({
@@ -297,7 +329,7 @@ class AdminCollegeListView(AcademicYearFilterMixin, SuperuserRequiredMixin, Temp
         colleges = College.objects.annotate(
             student_count=Count(
                 'applications', distinct=True,
-                filter=Q(**self.academic_year_date_filter('applications__applied_at'))
+                filter=self.academic_year_q('applications__')
             ),
             course_count=Count('courses', distinct=True)
         )
@@ -312,25 +344,22 @@ class AdminCollegeDetailView(AcademicYearFilterMixin, SuperuserRequiredMixin, Te
         context = super().get_context_data(**kwargs)
         college_id = self.kwargs.get('pk')
         college = get_object_or_404(College, id=college_id)
-        courses = college.courses.all().annotate(
-            applicant_count=Count(
-                'applications',
-                filter=Q(**self.academic_year_date_filter('applications__applied_at'))
-            ),
+        courses = list(college.courses.all().annotate(
+            applicant_count=Count('applications', filter=self.academic_year_q('applications__')),
             admitted_count=Count(
                 'applications',
-                filter=Q(
-                    applications__status='Admitted',
-                    **self.academic_year_date_filter('applications__applied_at')
-                )
+                filter=Q(applications__status='Admitted') & self.academic_year_q('applications__')
             )
-        )
+        ))
+        seats = seat_summaries([course.id for course in courses], self.academic_year)
+        for course in courses:
+            course.seats = seats[course.id]
 
         context.update({
             'college': college,
             'courses': courses,
             'total_students': Application.objects.filter(
-                college=college, **self.academic_year_date_filter('applied_at')
+                self.academic_year_q(), college=college
             ).count(),
             'is_dashboard': True
         })
@@ -345,12 +374,15 @@ class AdminCourseStudentListView(AcademicYearFilterMixin, SuperuserRequiredMixin
         course = get_object_or_404(Course, id=course_id)
 
         applications = Application.objects.filter(
-            course=course, **self.academic_year_date_filter('applied_at')
-        ).select_related('student', 'college', 'referred_by__user', 'closed_by', 'removed_by').order_by('-applied_at')
+            self.academic_year_q(), course=course
+        ).select_related(
+            'student', 'college', 'referred_by__user', 'closed_by', 'removed_by', 'admission_year'
+        ).order_by('-applied_at')
 
         context.update({
             'course': course,
             'college': course.college,
+            'seats': seat_summaries([course.id], self.academic_year)[course.id],
             'applications': applications,
             'total_enrollments': applications.count(),
             'successful_enrollments': applications.filter(payment_status='Success').count(),
@@ -360,18 +392,20 @@ class AdminCourseStudentListView(AcademicYearFilterMixin, SuperuserRequiredMixin
         })
         return context
 
-class AdminStudentDetailView(AcademicYearFilterMixin, SuperuserRequiredMixin, TemplateView):
+class AdminStudentDetailView(SuperuserRequiredMixin, TemplateView):
     template_name = 'admission_system/admin_student_detail.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         app_id = self.kwargs.get('app_id')
-        application = get_object_or_404(Application.objects.select_related('student', 'college', 'course', 'referred_by__user'), id=app_id)
+        application = get_object_or_404(Application.objects.select_related('student', 'college', 'course', 'referred_by__user', 'admission_year'), id=app_id)
         
         context.update({
             'app': application,
             'student': application.student,
-            'is_dashboard': True
+            'is_dashboard': True,
+            # One record: a year dropdown would suggest it can filter this page.
+            'hide_academic_year_filter': True,
         })
         return context
 
@@ -444,16 +478,27 @@ class FinanceRequiredMixin(UserPassesTestMixin):
     def test_func(self):
         return self.request.user.is_superuser or hasattr(self.request.user, 'finance_profile')
 
+def _college_from_query(request) -> College | None:
+    """The College named by ?college=<id>, None without one, 404 for anything else."""
+    raw = request.GET.get('college', '')
+    if not raw:
+        return None
+    if not (raw.isascii() and raw.isdigit()) or len(raw) > 18:
+        raise Http404("Unknown institution.")
+    return get_object_or_404(College, pk=int(raw))
+
+
 class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, TemplateView):
     template_name = 'admission_system/finance_dashboard.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        college_id = self.request.GET.get('college')
-        ay_filter = self.academic_year_date_filter('applied_at')
+        college = _college_from_query(self.request)
+        ay_q = self.academic_year_q()
 
         # Use a base queryset with select_related to avoid additional student/college/course lookups
-        base_apps = Application.objects.select_related('student', 'college', 'course').filter(**ay_filter)
+        base_apps = self.year_applications().select_related('student', 'college', 'course')
+        unverified = Application.objects.filter(payment_status='Pending Verification')
 
         # Pending verifications - prioritize these
         pending_apps = base_apps.filter(payment_status='Pending Verification')
@@ -461,13 +506,14 @@ class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, Templa
         # History - limit to last 50 for performance
         history_apps = base_apps.exclude(payment_status__in=['Pending', 'Pending Verification']).order_by('-applied_at')
 
-        if college_id:
-            pending_apps = pending_apps.filter(college_id=college_id)
-            history_apps = history_apps.filter(college_id=college_id)
-            context['active_college'] = get_object_or_404(College, id=college_id)
+        if college:
+            pending_apps = pending_apps.filter(college=college)
+            history_apps = history_apps.filter(college=college)
+            unverified = unverified.filter(college=college)
+            context['active_college'] = college
 
         # Global Stats - Single aggregate query, scoped to the selected academic year
-        stats = Application.objects.filter(payment_status='Success', **ay_filter).aggregate(
+        stats = Application.objects.filter(ay_q, payment_status='Success').aggregate(
             total_revenue=Sum('amount_paid'),
             total_verified=Count('id')
         )
@@ -475,10 +521,10 @@ class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, Templa
         total_verified = stats['total_verified'] or 0
 
         # College Breakdown - Optimized with conditional annotation to replace N+1 loop
-        rel_ay_filter = self.academic_year_date_filter('applications__applied_at')
+        verified_q = Q(applications__payment_status='Success') & self.academic_year_q('applications__')
         colleges_with_stats = College.objects.annotate(
-            revenue=Sum('applications__amount_paid', filter=Q(applications__payment_status='Success', **rel_ay_filter)),
-            app_count=Count('applications', filter=Q(applications__payment_status='Success', **rel_ay_filter))
+            revenue=Sum('applications__amount_paid', filter=verified_q),
+            app_count=Count('applications', filter=verified_q)
         ).order_by('name')
         
         colleges_data = [
@@ -499,86 +545,98 @@ class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, Templa
             'total_revenue': total_revenue,
             'colleges_data': colleges_data,
             'all_colleges': colleges_with_stats,
+            'other_year_waiting': self.waiting_in_other_years(unverified),
         })
         return context
 
 
-class FinanceCommissionDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, TemplateView):
+class FinanceIncentiveDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, TemplateView):
     """
     Separate dashboard (inside the Finance Manager portal) listing every
-    commission application submitted by a CRE - i.e. every Application
-    with commission_status != 'Not Applied'. Pending ones surface first
+    incentive application submitted by a CRE - i.e. every Application
+    with incentive_status != 'Not Applied'. Pending ones surface first
     for review/approve/reject; once approved here they move to
     'Finance Approved' and sit in a read-only "Awaiting Executive
     Approval" section - Finance's own approval is a recommendation, not
-    the final word (see Application.finance_approve_commission in
+    the final word (see Application.finance_approve_incentive in
     models.py). Once the Executive gives the final sign-off from their
-    own Commission Desk, an application lands back here as 'Approved'
+    own Incentive Desk, an application lands back here as 'Approved'
     in the actionable "Ready to Settle" section, where the Finance
     Manager uploads the payment receipt/bill once the CRE has actually
-    been paid (see Application.settle_commission in models.py). Only
+    been paid (see Application.settle_incentive in models.py). Only
     'Settled' and 'Rejected' applications - the truly terminal states -
     reach History below.
+
+    Every list and card shows the selected Academic Year only (the year the
+    student was admitted into). Requests still waiting on Finance in other
+    years are pointed out above the lists.
     """
-    template_name = 'admission_system/finance_commission_dashboard.html'
+    template_name = 'admission_system/finance_incentive_dashboard.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        college_id = self.request.GET.get('college')
+        college = _college_from_query(self.request)
 
-        base_apps = Application.objects.select_related(
+        base_apps = self.year_applications().select_related(
             'student', 'college', 'course', 'referred_by__user',
-            'commission_reviewed_by', 'commission_executive_reviewed_by', 'commission_settled_by',
-        ).exclude(commission_status='Not Applied')
+            'incentive_reviewed_by', 'incentive_executive_reviewed_by', 'incentive_settled_by',
+        ).exclude(incentive_status='Not Applied')
+        # What Finance still has to act on, in any year.
+        waiting = Application.objects.filter(incentive_status__in=['Pending', 'Approved'])
 
-        pending_apps = base_apps.filter(commission_status='Pending').order_by('commission_applied_at')
-        awaiting_executive_apps = base_apps.filter(commission_status='Finance Approved').order_by('commission_reviewed_at')
-        ready_to_settle_apps = base_apps.filter(commission_status='Approved').order_by('commission_executive_reviewed_at')
-        reviewed_apps = base_apps.filter(commission_status__in=['Settled', 'Rejected']).order_by('-commission_reviewed_at')
+        if college:
+            base_apps = base_apps.filter(college=college)
+            waiting = waiting.filter(college=college)
+            context['active_college'] = college
 
-        if college_id:
-            pending_apps = pending_apps.filter(college_id=college_id)
-            awaiting_executive_apps = awaiting_executive_apps.filter(college_id=college_id)
-            ready_to_settle_apps = ready_to_settle_apps.filter(college_id=college_id)
-            reviewed_apps = reviewed_apps.filter(college_id=college_id)
-            context['active_college'] = get_object_or_404(College, id=college_id)
+        pending_apps = base_apps.filter(incentive_status='Pending').order_by('incentive_applied_at')
+        awaiting_executive_apps = base_apps.filter(incentive_status='Finance Approved').order_by('incentive_reviewed_at')
+        ready_to_settle_apps = base_apps.filter(incentive_status='Approved').order_by('incentive_executive_reviewed_at')
+        reviewed_apps = base_apps.filter(incentive_status__in=['Settled', 'Rejected']).order_by('-incentive_reviewed_at')
+
+        counts = base_apps.aggregate(
+            pending=Count('id', filter=Q(incentive_status='Pending')),
+            awaiting=Count('id', filter=Q(incentive_status='Finance Approved')),
+            approved=Count('id', filter=Q(incentive_status='Approved')),
+            settled=Count('id', filter=Q(incentive_status='Settled')),
+            rejected=Count('id', filter=Q(incentive_status='Rejected')),
+        )
 
         context.update({
-            'pending_commission_apps': pending_apps,
+            'pending_incentive_apps': pending_apps,
             'awaiting_executive_apps': awaiting_executive_apps,
             'ready_to_settle_apps': ready_to_settle_apps,
-            'reviewed_commission_apps': reviewed_apps[:50],
-            'pending_commission_count': pending_apps.count(),
-            'awaiting_executive_count': awaiting_executive_apps.count(),
-            'approved_commission_count': base_apps.filter(commission_status='Approved').count(),
-            'settled_commission_count': base_apps.filter(commission_status='Settled').count(),
-            'rejected_commission_count': base_apps.filter(commission_status='Rejected').count(),
+            'reviewed_incentive_apps': reviewed_apps[:50],
+            'pending_incentive_count': counts['pending'],
+            'awaiting_executive_count': counts['awaiting'],
+            'approved_incentive_count': counts['approved'],
+            'settled_incentive_count': counts['settled'],
+            'rejected_incentive_count': counts['rejected'],
+            'other_year_waiting': self.waiting_in_other_years(waiting),
             'all_colleges': College.objects.all().order_by('name'),
             'is_dashboard': True,
         })
         return context
 
 
-class FinanceCommissionActionView(FinanceRequiredMixin, View):
+class FinanceIncentiveActionView(FinanceRequiredMixin, View):
     """
-    Handles the Approve/Reject buttons on the Commission Applications
-    dashboard. Delegates to Application.finance_approve_commission() /
-    reject_commission() (models.py) so a Pending-only guard can't drift
+    Handles the Approve/Reject buttons on the Incentive Applications
+    dashboard. Delegates to Application.finance_approve_incentive() /
+    reject_incentive() (models.py) so a Pending-only guard can't drift
     between call sites. Approving requires an "amount" field in the POST
     body - the payout entered by the Finance Manager in the "Approve
-    Commission" pop-up (see finance_commission_dashboard.html) - which is
-    recorded as Application.commission_amount. Approving here does not
+    Incentive" pop-up (see finance_incentive_dashboard.html) - which is
+    recorded as Application.incentive_amount. Approving here does not
     finalise the payout: it moves the application to 'Finance Approved'
-    and onto the Executive's own Commission Desk for the last sign-off.
+    and onto the Executive's own Incentive Desk for the last sign-off.
     """
     def post(self, request, *args, **kwargs):
-        from decimal import Decimal, InvalidOperation
-
         application = get_object_or_404(Application.objects.select_related('student'), id=kwargs.get('app_id'))
         action = request.POST.get('action')
 
-        if application.commission_status != 'Pending':
-            messages.info(request, f"The commission application for {application.student.name} has already been reviewed.")
+        if application.incentive_status != 'Pending':
+            messages.info(request, f"The incentive application for {application.student.name} has already been reviewed.")
         elif action == 'approve':
             raw_amount = (request.POST.get('amount') or '').strip()
             try:
@@ -586,29 +644,29 @@ class FinanceCommissionActionView(FinanceRequiredMixin, View):
                 if amount <= 0:
                     raise InvalidOperation
             except InvalidOperation:
-                messages.error(request, "Enter a valid commission amount (greater than 0) before approving.")
-                return redirect('finance_commission_dashboard')
+                messages.error(request, "Enter a valid incentive amount (greater than 0) before approving.")
+                return redirect('finance_incentive_dashboard')
 
-            application.finance_approve_commission(user=request.user, amount=amount)
-            messages.success(request, f"₹{amount} commission for {application.student.name} sent to the Executive for final approval.")
+            application.finance_approve_incentive(user=request.user, amount=amount)
+            messages.success(request, f"₹{amount} incentive for {application.student.name} sent to the Executive for final approval.")
         elif action == 'reject':
-            application.reject_commission(user=request.user)
-            messages.warning(request, f"Commission rejected for {application.student.name}.")
+            application.reject_incentive(user=request.user)
+            messages.warning(request, f"Incentive rejected for {application.student.name}.")
 
-        return redirect('finance_commission_dashboard')
+        return redirect('finance_incentive_dashboard')
 
 
-class FinanceCommissionSettleView(FinanceRequiredMixin, View):
+class FinanceIncentiveSettleView(FinanceRequiredMixin, View):
     """
     Handles the "Upload Receipt & Settle" action in the "Ready to
-    Settle" section of the Commission Applications dashboard - the
-    final step of the commission workflow. Only acts on an application
+    Settle" section of the Incentive Applications dashboard - the
+    final step of the incentive workflow. Only acts on an application
     the Executive has already given final sign-off to
-    (commission_status == 'Approved'; see
-    Application.executive_approve_commission in models.py), and
+    (incentive_status == 'Approved'; see
+    Application.executive_approve_incentive in models.py), and
     requires a receipt/bill file in the request, which is what proves
     the CRE has actually been paid. Delegates the state change to
-    Application.settle_commission() (models.py), which moves it to the
+    Application.settle_incentive() (models.py), which moves it to the
     truly terminal 'Settled' state - shown consistently from here on
     to the CRE, the Executive and the Finance Manager alike.
     """
@@ -616,15 +674,15 @@ class FinanceCommissionSettleView(FinanceRequiredMixin, View):
         application = get_object_or_404(Application.objects.select_related('student'), id=kwargs.get('app_id'))
         receipt = request.FILES.get('receipt')
 
-        if application.commission_status != 'Approved':
-            messages.info(request, f"The commission application for {application.student.name} has already moved on.")
+        if application.incentive_status != 'Approved':
+            messages.info(request, f"The incentive application for {application.student.name} has already moved on.")
         elif not receipt:
-            messages.error(request, "Attach the payment receipt or bill before settling this commission.")
+            messages.error(request, "Attach the payment receipt or bill before settling this incentive.")
         else:
-            application.settle_commission(user=request.user, receipt=receipt)
-            messages.success(request, f"Commission for {application.student.name} marked as settled. The transaction is now complete.")
+            application.settle_incentive(user=request.user, receipt=receipt)
+            messages.success(request, f"Incentive for {application.student.name} marked as settled. The transaction is now complete.")
 
-        return redirect('finance_commission_dashboard')
+        return redirect('finance_incentive_dashboard')
 
 
 class CampusManagerDashboardView(AcademicYearFilterMixin, CampusManagerRequiredMixin, TemplateView):
@@ -637,24 +695,36 @@ class CampusManagerDashboardView(AcademicYearFilterMixin, CampusManagerRequiredM
 
         # Base Querysets for this campus, scoped to the selected academic year
         campus_apps = Application.objects.filter(
-            college=college, **self.academic_year_date_filter('applied_at')
-        ).select_related('student', 'course', 'referred_by', 'closed_by')
+            self.academic_year_q(), college=college
+        ).select_related('student', 'course', 'referred_by__user', 'closed_by', 'admission_year')
         success_apps = campus_apps.filter(payment_status='Success')
-        
+
         # Stats
         total_apps = campus_apps.count()
         total_paid = success_apps.count()
         total_revenue = success_apps.aggregate(Sum('amount_paid'))['amount_paid__sum'] or 0
-        
-        # Course-wise breakdown
+
+        # Course-wise breakdown: one grouped query for all courses
+        paid = Q(payment_status='Success')
+        per_course = {
+            row['course_id']: row
+            for row in campus_apps.values('course_id').annotate(
+                total=Count('id'),
+                paid=Count('id', filter=paid),
+                revenue=Sum('amount_paid', filter=paid),
+            )
+        }
+        courses = list(college.courses.all())
+        seats = seat_summaries([course.id for course in courses], self.academic_year)
         courses_data = []
-        for course in college.courses.all():
-            course_apps = campus_apps.filter(course=course)
+        for course in courses:
+            stats = per_course.get(course.id, {})
             courses_data.append({
                 'course': course,
-                'total': course_apps.count(),
-                'paid': course_apps.filter(payment_status='Success').count(),
-                'revenue': course_apps.filter(payment_status='Success').aggregate(Sum('amount_paid'))['amount_paid__sum'] or 0
+                'seats': seats[course.id],
+                'total': stats.get('total', 0),
+                'paid': stats.get('paid', 0),
+                'revenue': stats.get('revenue') or 0,
             })
 
         context.update({
@@ -678,8 +748,8 @@ class CampusManagerExportCSVView(AcademicYearFilterMixin, CampusManagerRequiredM
         # dashboard (resolved from the session by AcademicYearFilterMixin),
         # so the export always lines up with what's on screen.
         apps = Application.objects.filter(
-            college=college, **self.academic_year_date_filter('applied_at')
-        ).select_related('student', 'course', 'referred_by__user')
+            self.academic_year_q(), college=college
+        ).select_related('student', 'course', 'referred_by__user', 'admission_year')
         
         if course_id:
             apps = apps.filter(course_id=course_id)
@@ -696,7 +766,8 @@ class CampusManagerExportCSVView(AcademicYearFilterMixin, CampusManagerRequiredM
         writer.writerow([
             'Name', 'Email', 'Phone', 'DOB', 'Gender', 'Aadhar Number', 'Blood Group',
             'Category', 'City', 'State', 'Father Name', 'Father Mobile', 
-            'Course', 'Addon Course', 'Referred By', 'Reference', 'Payment Status', 'Applied Date'
+            'Course', 'Addon Course', 'Referred By', 'Reference', 'Payment Status', 'Applied Date',
+            'Admission Status', 'Admitted Academic Year'
         ])
         
         for app in apps:
@@ -718,7 +789,9 @@ class CampusManagerExportCSVView(AcademicYearFilterMixin, CampusManagerRequiredM
                 app.referred_by.user.username if app.referred_by else "Direct",
                 app.source,
                 app.payment_status,
-                app.applied_at.strftime('%Y-%m-%d %H:%M')
+                app.applied_at.strftime('%Y-%m-%d %H:%M'),
+                app.status,
+                app.admission_year.name if app.admission_year else ''
             ])
             
         return response
@@ -730,6 +803,8 @@ class CampusManagerCourseStudentListView(AcademicYearFilterMixin, CampusManagerR
     college via get_object_or_404(..., college=manager_profile.college) so
     a manager can't view (or admit into) another campus's course by
     guessing a course_id in the URL.
+
+    Seat numbers are those of the academic year selected in the filter bar.
     """
     template_name = 'admission_system/campus_manager_course_student_list.html'
 
@@ -739,8 +814,31 @@ class CampusManagerCourseStudentListView(AcademicYearFilterMixin, CampusManagerR
         course = get_object_or_404(Course, id=self.kwargs.get('course_id'), college=manager_profile.college)
 
         applications = Application.objects.filter(
-            course=course, **self.academic_year_date_filter('applied_at')
-        ).select_related('student', 'referred_by__user', 'closed_by', 'removed_by').order_by('-applied_at')
+            self.academic_year_q(), course=course
+        ).select_related(
+            'student', 'referred_by__user', 'closed_by', 'removed_by', 'admission_year'
+        ).order_by('-applied_at')
+
+        # Every configured year with its seat numbers, for the Admit dialog.
+        academic_years = list(AcademicYear.objects.all())
+        by_year = seat_summaries_by_year(course.id, academic_years)
+        year_options = [{'year': year, 'seats': by_year[year.pk]} for year in academic_years]
+
+        seats = by_year.get(self.academic_year.pk, SeatSummary()) if self.academic_year else SeatSummary()
+
+        # When this year has no seats yet, show the last year's number as a hint.
+        previous_allocation = None
+        if self.academic_year and not seats.is_tracked:
+            previous_allocation = (
+                CourseSeatAllocation.objects
+                .filter(
+                    course=course, total_seats__gt=0,
+                    academic_year__start_date__lt=self.academic_year.start_date,
+                )
+                .select_related('academic_year')
+                .order_by('-academic_year__start_date')
+                .first()
+            )
 
         context.update({
             'course': course,
@@ -748,51 +846,85 @@ class CampusManagerCourseStudentListView(AcademicYearFilterMixin, CampusManagerR
             'applications': applications,
             'total_applications': applications.count(),
             'admitted_count': applications.filter(status='Admitted').count(),
+            'seats': seats,
+            'year_options': year_options,
+            'has_open_year': any(not option['seats'].is_full for option in year_options),
+            'previous_allocation': previous_allocation,
+            'max_seats': MAX_SEATS_PER_COURSE,
             'is_dashboard': True
         })
         return context
 
 
+def _posted_academic_year(request, field):
+    """The AcademicYear whose id was POSTed in `field`, or None if missing/invalid."""
+    raw = (request.POST.get(field) or '').strip()
+    if not (raw.isascii() and raw.isdigit()) or len(raw) > 18:
+        return None
+    return AcademicYear.objects.filter(pk=int(raw)).first()
+
+
+def _back_to_course(request, course_id):
+    """
+    Returns to the course's student list, keeping the academic year that was
+    on screen when the form was submitted (posted as `view_year`), even if the
+    filter was changed in another tab in the meantime.
+    """
+    url = reverse('campus_manager_course_student_list', kwargs={'course_id': course_id})
+    year = _posted_academic_year(request, 'view_year')
+    return redirect(f"{url}?academic_year={year.pk}" if year else url)
+
+
 class CampusManagerUpdateSeatsView(CampusManagerRequiredMixin, View):
     """
-    Lets a Campus Manager set their own course's seat capacity
-    (Course.total_seats) directly from the portal, instead of needing
-    Django admin access. occupied_seats is never touched here - it only
-    ever moves via Application.admit()'s atomic F() update.
+    Lets a Campus Manager set the seat capacity of one of their courses for
+    one academic year. The year comes from the form (the one shown on screen),
+    never from the session, so a stale tab can't write to a different year.
     """
     def post(self, request, *args, **kwargs):
         manager_profile = request.user.campus_manager_profile
         course = get_object_or_404(Course, id=kwargs.get('course_id'), college=manager_profile.college)
 
+        academic_year = _posted_academic_year(request, 'view_year')
+        if academic_year is None:
+            messages.error(request, "Choose an academic year before setting seats.")
+            return _back_to_course(request, course.id)
+
         raw_value = request.POST.get('total_seats', '').strip()
         try:
             total_seats = int(raw_value)
-            if total_seats < 0:
-                raise ValueError
         except (TypeError, ValueError):
-            messages.error(request, "Enter a valid, non-negative number of seats.")
-            return redirect('campus_manager_course_student_list', course_id=course.id)
+            total_seats = -1
+        if not 0 <= total_seats <= MAX_SEATS_PER_COURSE:
+            messages.error(request, f"Enter a number of seats between 0 and {MAX_SEATS_PER_COURSE}.")
+            return _back_to_course(request, course.id)
 
-        course.total_seats = total_seats
-        course.save(update_fields=['total_seats'])
+        CourseSeatAllocation.set_seats(course, academic_year, total_seats)
+        logger.info(
+            "Seats for course %s in %s set to %s by user %s",
+            course.pk, academic_year.name, total_seats, request.user.pk,
+        )
 
-        if total_seats < course.occupied_seats:
+        filled = seat_summaries([course.id], academic_year)[course.id].filled
+        if total_seats == 0:
+            messages.success(request, f"Seat limit removed for {course.name} in {academic_year.name}.")
+        elif total_seats < filled:
             messages.warning(
                 request,
-                f"{course.name}: capacity set to {total_seats}, which is below the {course.occupied_seats} students already admitted. "
-                f"Available seats will show as 0 until capacity is raised again."
+                f"{course.name}: capacity for {academic_year.name} set to {total_seats}, which is below the "
+                f"{filled} students already admitted. No more students can be admitted until it is raised."
             )
         else:
-            messages.success(request, f"Seat capacity for {course.name} updated to {total_seats}.")
+            messages.success(request, f"Seats for {course.name} in {academic_year.name} set to {total_seats}.")
 
-        return redirect('campus_manager_course_student_list', course_id=course.id)
+        return _back_to_course(request, course.id)
 
 
 class CampusManagerAdmitStudentView(CampusManagerRequiredMixin, View):
     """
-    Handles the "Admit" button on the course student list. Delegates the
-    actual status change + atomic seat decrement to Application.admit()
-    (models.py) so the same logic can't drift between call sites.
+    Handles the "Admit" dialog on the course student list: admits the student
+    into the academic year chosen there. The seat check and the status change
+    live in Application.admit() (models.py).
     """
     def post(self, request, *args, **kwargs):
         manager_profile = request.user.campus_manager_profile
@@ -800,19 +932,70 @@ class CampusManagerAdmitStudentView(CampusManagerRequiredMixin, View):
             Application.objects.select_related('course', 'student'),
             id=kwargs.get('app_id'), college=manager_profile.college
         )
+        name = application.student.name
 
+        academic_year = _posted_academic_year(request, 'admission_year')
         if application.status == 'Admitted':
-            messages.info(request, f"{application.student.name} is already admitted.")
-        elif application.course.total_seats > 0 and application.course.available_seats <= 0:
-            messages.error(
-                request,
-                f"No seats available in {application.course.name} - increase the seat capacity in Django admin to admit more students."
-            )
+            messages.info(request, f"{name} is already admitted.")
+        elif academic_year is None:
+            messages.error(request, f"Choose the academic year to admit {name} into.")
         else:
-            application.admit(user=request.user)
-            messages.success(request, f"{application.student.name} has been admitted to {application.course.name}.")
+            try:
+                admitted = application.admit(academic_year=academic_year, user=request.user)
+            except SeatsFullError as exc:
+                messages.error(
+                    request,
+                    f"No seats left in {application.course.name} for {academic_year.name} "
+                    f"(all {exc.total_seats} filled). Raise the seats for that year or choose another year."
+                )
+            else:
+                if admitted:
+                    text = f"{name} has been admitted to {application.course.name} for {academic_year.name}."
+                    view_year = _posted_academic_year(request, 'view_year')
+                    if view_year and view_year != academic_year:
+                        text += f" Switch the Academic Year filter to {academic_year.name} to see them."
+                    messages.success(request, text)
+                else:
+                    messages.info(request, f"{name} is already admitted.")
 
-        return redirect('campus_manager_course_student_list', course_id=application.course_id)
+        return _back_to_course(request, application.course_id)
+
+
+class CampusManagerChangeAdmissionYearView(CampusManagerRequiredMixin, View):
+    """Moves an admitted student to a different academic year."""
+    def post(self, request, *args, **kwargs):
+        manager_profile = request.user.campus_manager_profile
+        application = get_object_or_404(
+            Application.objects.select_related('course', 'student'),
+            id=kwargs.get('app_id'), college=manager_profile.college
+        )
+        name = application.student.name
+
+        academic_year = _posted_academic_year(request, 'admission_year')
+        if application.status != 'Admitted':
+            messages.info(request, f"{name} is not currently admitted.")
+        elif academic_year is None:
+            messages.error(request, f"Choose the academic year to move {name} to.")
+        else:
+            try:
+                moved = application.change_admission_year(academic_year)
+            except SeatsFullError as exc:
+                messages.error(
+                    request,
+                    f"No seats left in {application.course.name} for {academic_year.name} "
+                    f"(all {exc.total_seats} filled). {name} has not been moved."
+                )
+            else:
+                if moved:
+                    logger.info(
+                        "Application %s moved to %s by user %s",
+                        application.pk, academic_year.name, request.user.pk,
+                    )
+                    messages.success(request, f"{name} has been moved to {academic_year.name}.")
+                else:
+                    messages.info(request, f"{name} is already admitted for {academic_year.name}.")
+
+        return _back_to_course(request, application.course_id)
 
 
 class CampusManagerRemoveStudentView(CampusManagerRequiredMixin, View):
@@ -829,26 +1012,26 @@ class CampusManagerRemoveStudentView(CampusManagerRequiredMixin, View):
             id=kwargs.get('app_id'), college=manager_profile.college
         )
 
-        if application.status != 'Admitted':
-            messages.info(request, f"{application.student.name} is not currently admitted.")
-        else:
-            application.unadmit(user=request.user)
+        if application.unadmit(user=request.user):
             messages.success(
                 request,
-                f"{application.student.name} has been removed from {application.course.name}. The seat is available again."
+                f"{application.student.name} has been removed from {application.course.name}. "
+                f"The seat for {application.admission_year.name} is available again."
             )
+        else:
+            messages.info(request, f"{application.student.name} is not currently admitted.")
 
-        return redirect('campus_manager_course_student_list', course_id=application.course_id)
+        return _back_to_course(request, application.course_id)
 
 
-class CampusManagerMarkCommissionEligibleView(CampusManagerRequiredMixin, View):
+class CampusManagerMarkIncentiveEligibleView(CampusManagerRequiredMixin, View):
     """
-    Handles the "Eligible for Commission" button on the course student
+    Handles the "Eligible for Incentive" button on the course student
     list - shown next to an Admitted application. Delegates to
-    Application.mark_eligible_for_commission() (models.py) so the same
+    Application.mark_eligible_for_incentive() (models.py) so the same
     eligibility rules (must be Admitted, can't double-mark) live in one
     place. Marking an application eligible is what makes the "Apply for
-    Commission" button appear on the referring CRE's dashboard.
+    Incentive" button appear on the referring CRE's dashboard.
     """
     def post(self, request, *args, **kwargs):
         manager_profile = request.user.campus_manager_profile
@@ -858,21 +1041,21 @@ class CampusManagerMarkCommissionEligibleView(CampusManagerRequiredMixin, View):
         )
 
         if application.status != 'Admitted':
-            messages.error(request, f"{application.student.name} must be admitted before being marked eligible for commission.")
-        elif application.eligible_for_commission:
-            messages.info(request, f"{application.student.name} is already eligible for commission.")
+            messages.error(request, f"{application.student.name} must be admitted before being marked eligible for incentive.")
+        elif application.eligible_for_incentive:
+            messages.info(request, f"{application.student.name} is already eligible for incentive.")
         else:
-            application.mark_eligible_for_commission(user=request.user)
+            application.mark_eligible_for_incentive(user=request.user)
             if application.referred_by:
                 messages.success(
                     request,
-                    f"{application.student.name} marked eligible for commission. "
-                    f"{application.referred_by.user.username} can now apply for commission from their dashboard."
+                    f"{application.student.name} marked eligible for incentive. "
+                    f"{application.referred_by.user.username} can now apply for incentive from their dashboard."
                 )
             else:
-                messages.success(request, f"{application.student.name} marked eligible for commission.")
+                messages.success(request, f"{application.student.name} marked eligible for incentive.")
 
-        return redirect('campus_manager_course_student_list', course_id=application.course_id)
+        return _back_to_course(request, application.course_id)
 
 
 class VerifyPaymentActionView(FinanceRequiredMixin, View):
@@ -912,8 +1095,8 @@ class AdminExportCSVView(AcademicYearFilterMixin, SuperuserRequiredMixin, View):
             # Matches whichever academic year is currently selected on the
             # dashboard (resolved from the session by AcademicYearFilterMixin).
             apps = Application.objects.select_related(
-                'student', 'college', 'course', 'referred_by__user'
-            ).filter(**self.academic_year_date_filter('applied_at'))
+                'student', 'college', 'course', 'referred_by__user', 'admission_year'
+            ).filter(self.academic_year_q())
             
             response = HttpResponse(content_type='text/csv')
             if course_id:
@@ -929,7 +1112,8 @@ class AdminExportCSVView(AcademicYearFilterMixin, SuperuserRequiredMixin, View):
             writer.writerow([
                 'Name', 'Email', 'Phone', 'DOB', 'Gender', 'Aadhar Number', 'Blood Group',
                 'Category', 'City', 'State', 'Father Name', 'Father Mobile', 'Applied College', 
-                'Applied Course', 'Addon Course', 'Referred By', 'Reference', 'Payment Status', 'Applied Date'
+                'Applied Course', 'Addon Course', 'Referred By', 'Reference', 'Payment Status', 'Applied Date',
+                'Admission Status', 'Admitted Academic Year'
             ])
             
             for app in apps:
@@ -952,7 +1136,9 @@ class AdminExportCSVView(AcademicYearFilterMixin, SuperuserRequiredMixin, View):
                     app.referred_by.user.username if app.referred_by else 'Direct',
                     app.source,
                     app.payment_status,
-                    app.applied_at.strftime('%Y-%m-%d')
+                    app.applied_at.strftime('%Y-%m-%d'),
+                    app.status,
+                    app.admission_year.name if app.admission_year else ''
                 ])
             return response
         
@@ -1043,7 +1229,7 @@ class DashboardView(AcademicYearFilterMixin, LoginRequiredMixin, TemplateView):
             colleges = cre_profile.allocated_colleges.all()
             
         referrals = Application.objects.filter(
-            referred_by=cre_profile, **self.academic_year_date_filter('applied_at')
+            self.academic_year_q(), referred_by=cre_profile
         ).order_by('-applied_at')
 
         context.update({
@@ -1087,21 +1273,21 @@ class DashboardView(AcademicYearFilterMixin, LoginRequiredMixin, TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
 
-class CREApplyCommissionView(LoginRequiredMixin, View):
+class CREApplyIncentiveView(LoginRequiredMixin, View):
     """
-    Handles the "Apply for Commission" button on the CRE dashboard's
+    Handles the "Apply for Incentive" button on the CRE dashboard's
     referral list. Only visible/actionable for the CRE who actually made
     the referral (filtered by referred_by=request.user.cre_profile below,
-    so a CRE can't apply for commission on someone else's referral), and
+    so a CRE can't apply for incentive on someone else's referral), and
     only once the Campus Manager has marked that application eligible.
-    Delegates the actual state change to Application.apply_for_commission()
-    (models.py), which is what puts it on the Finance Manager's Commission
+    Delegates the actual state change to Application.apply_for_incentive()
+    (models.py), which is what puts it on the Finance Manager's Incentive
     Applications dashboard.
     """
     def post(self, request, *args, **kwargs):
         cre_profile = getattr(request.user, 'cre_profile', None)
         if not cre_profile:
-            messages.error(request, "Only CRE accounts can apply for commission.")
+            messages.error(request, "Only CRE accounts can apply for incentive.")
             return redirect('cre_dashboard')
 
         application = get_object_or_404(
@@ -1109,19 +1295,19 @@ class CREApplyCommissionView(LoginRequiredMixin, View):
             id=kwargs.get('app_id'), referred_by=cre_profile
         )
 
-        if not application.eligible_for_commission:
-            messages.error(request, f"{application.student.name} has not been marked eligible for commission yet.")
-        elif application.commission_status == 'Pending':
-            messages.info(request, f"Your commission application for {application.student.name} is already pending review.")
-        elif application.commission_status == 'Finance Approved':
-            messages.info(request, f"Your commission application for {application.student.name} has been approved by Finance and is awaiting the Executive's final sign-off.")
-        elif application.commission_status == 'Approved':
-            messages.info(request, f"Your commission application for {application.student.name} has already been approved.")
-        elif application.commission_status == 'Settled':
-            messages.info(request, f"The commission for {application.student.name} has already been settled - the transaction is complete.")
+        if not application.eligible_for_incentive:
+            messages.error(request, f"{application.student.name} has not been marked eligible for incentive yet.")
+        elif application.incentive_status == 'Pending':
+            messages.info(request, f"Your incentive application for {application.student.name} is already pending review.")
+        elif application.incentive_status == 'Finance Approved':
+            messages.info(request, f"Your incentive application for {application.student.name} has been approved by Finance and is awaiting the Executive's final sign-off.")
+        elif application.incentive_status == 'Approved':
+            messages.info(request, f"Your incentive application for {application.student.name} has already been approved.")
+        elif application.incentive_status == 'Settled':
+            messages.info(request, f"The incentive for {application.student.name} has already been settled - the transaction is complete.")
         else:
-            application.apply_for_commission()
-            messages.success(request, f"Commission application for {application.student.name} submitted. The finance team will review it.")
+            application.apply_for_incentive()
+            messages.success(request, f"Incentive application for {application.student.name} submitted. The finance team will review it.")
 
         return redirect('cre_dashboard')
 
@@ -1136,7 +1322,7 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
 
     Deliberately read-only and self-contained: every action (approving a
     partner, verifying a payment, admitting a student, approving a
-    commission) still happens on the existing Admin / Finance / Campus
+    incentive) still happens on the existing Admin / Finance / Campus
     Manager portals, but this page does not link out to them - an
     Executive-promoted CRE has no access to those role-gated views. This
     view only aggregates what those already record, scoped by the same
@@ -1147,12 +1333,11 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        ay_filter = self.academic_year_date_filter('applied_at')
-        apps_qs = Application.objects.filter(**ay_filter)
+        apps_qs = self.year_applications()
 
         # ---- Headline KPIs -------------------------------------------------
         total_students = Student.objects.filter(
-            **self.academic_year_date_filter('applications__applied_at')
+            self.academic_year_q('applications__')
         ).distinct().count()
         total_applications = apps_qs.count()
         total_admitted = apps_qs.filter(status='Admitted').count()
@@ -1160,42 +1345,41 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
         verified_revenue = apps_qs.filter(payment_status='Success').aggregate(
             total=Sum('amount_paid'))['total'] or 0
         pending_verification_count = apps_qs.filter(payment_status='Pending Verification').count()
-        approved_commission_payout = apps_qs.filter(commission_status='Approved').aggregate(
-            total=Sum('commission_amount'))['total'] or 0
-        pending_commission_count = apps_qs.filter(commission_status='Pending').count()
-        # Deliberately not scoped by apps_qs's Academic Year filter: this is
-        # the Commission Desk's own actionable queue (see
-        # ExecutiveCommissionDashboardView below), so the count on this tile
-        # must always match what that portal actually shows, whichever
-        # academic year happens to be selected here.
-        awaiting_executive_commission_count = Application.objects.filter(commission_status='Finance Approved').count()
+        approved_incentive_payout = apps_qs.filter(incentive_status='Approved').aggregate(
+            total=Sum('incentive_amount'))['total'] or 0
+        pending_incentive_count = apps_qs.filter(incentive_status='Pending').count()
+        # Same year rule as the Incentive Desk, so this tile always matches it.
+        awaiting_executive_incentive_count = apps_qs.filter(incentive_status='Finance Approved').count()
+        other_year_waiting = self.waiting_in_other_years(
+            Application.objects.filter(incentive_status='Finance Approved'))
 
         total_colleges = College.objects.count()
         total_partners = CREProfile.objects.count()
         pending_partner_approvals = CREProfile.objects.filter(is_approved=False).count()
 
-        seat_totals = Course.objects.aggregate(total=Sum('total_seats'), occupied=Sum('occupied_seats'))
-        total_seats = seat_totals['total'] or 0
-        occupied_seats = seat_totals['occupied'] or 0
+        # Seats are per academic year, so these describe the selected year only.
+        college_seats = college_seat_summaries(self.academic_year)
+        total_seats = sum(summary.total for summary in college_seats.values())
+        occupied_seats = sum(summary.filled for summary in college_seats.values())
         seat_utilization_pct = round((occupied_seats / total_seats) * 100, 1) if total_seats else 0
 
-        attention_count = pending_partner_approvals + pending_verification_count + pending_commission_count
+        attention_count = pending_partner_approvals + pending_verification_count + pending_incentive_count
 
         # ---- Monthly trend (applications, admits, verified revenue) -------
-        # Scoped to the selected Academic Year's own calendar so the chart
-        # always matches the year picked in the filter bar; falls back to
-        # the trailing 12 months when no Academic Year has been configured.
+        # Same applications as the headline KPIs, grouped by the month they
+        # applied; falls back to the trailing 12 months when no Academic Year
+        # has been configured.
         if self.academic_year:
-            trend_start = self.academic_year.start_date
-            trend_end = self.academic_year.end_date
+            trend_qs = apps_qs
         else:
             today = timezone.localdate()
-            trend_start = today.replace(day=1) - timedelta(days=365)
-            trend_end = today
+            trend_qs = Application.objects.filter(
+                applied_at__date__gte=today.replace(day=1) - timedelta(days=365),
+                applied_at__date__lte=today,
+            )
 
         monthly = list(
-            Application.objects.filter(applied_at__date__gte=trend_start, applied_at__date__lte=trend_end)
-            .annotate(month=TruncMonth('applied_at'))
+            trend_qs.annotate(month=TruncMonth('applied_at'))
             .values('month')
             .annotate(
                 applications=Count('id'),
@@ -1233,20 +1417,17 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
         # small, so this stays cheap.
         institutions = []
         for college in College.objects.all():
-            college_apps = Application.objects.filter(college=college, **ay_filter)
-            seats = Course.objects.filter(college=college).aggregate(
-                total=Sum('total_seats'), occupied=Sum('occupied_seats'))
-            c_total_seats = seats['total'] or 0
-            c_occupied = seats['occupied'] or 0
+            college_apps = apps_qs.filter(college=college)
+            seats = college_seats.get(college.id, SeatSummary())
             institutions.append({
                 'college': college,
                 'total_applications': college_apps.count(),
                 'admitted': college_apps.filter(status='Admitted').count(),
                 'revenue': college_apps.filter(payment_status='Success').aggregate(
                     total=Sum('amount_paid'))['total'] or 0,
-                'total_seats': c_total_seats,
-                'occupied_seats': c_occupied,
-                'utilization_pct': round((c_occupied / c_total_seats) * 100, 1) if c_total_seats else 0,
+                'total_seats': seats.total,
+                'occupied_seats': seats.filled,
+                'utilization_pct': round((seats.filled / seats.total) * 100, 1) if seats.total else 0,
             })
         institutions.sort(key=lambda d: d['revenue'], reverse=True)
         max_institution_revenue = max((d['revenue'] for d in institutions), default=0) or 1
@@ -1254,18 +1435,12 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
             d['revenue_pct'] = round((d['revenue'] / max_institution_revenue) * 100, 1)
 
         # ---- Partner (CRE) leaderboard --------------------------------------
-        referral_ay_filter = {f'referrals__{k}': v for k, v in ay_filter.items()}
+        referred_and_paid = Q(referrals__payment_status='Success') & self.academic_year_q('referrals__')
         leaderboard = (
             CREProfile.objects.select_related('user')
             .annotate(
-                successful_referrals=Count(
-                    'referrals',
-                    filter=Q(referrals__payment_status='Success', **referral_ay_filter)
-                ),
-                revenue_generated=Sum(
-                    'referrals__amount_paid',
-                    filter=Q(referrals__payment_status='Success', **referral_ay_filter)
-                ),
+                successful_referrals=Count('referrals', filter=referred_and_paid),
+                revenue_generated=Sum('referrals__amount_paid', filter=referred_and_paid),
             )
             .filter(successful_referrals__gt=0)
             .order_by('-revenue_generated')[:8]
@@ -1316,25 +1491,42 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
             bg, fg = tone_styles[tone]
             return {'at': at, 'icon': icon, 'text': text, 'by': by, 'bg': bg, 'fg': fg}
 
+        # Admissions and incentives are those of the selected year; partners
+        # joining the network are not tied to an academic year.
         activity = []
-        for app in (Application.objects.filter(status='Admitted', admitted_at__isnull=False)
+        for app in (apps_qs.filter(status='Admitted', admitted_at__isnull=False)
                     .select_related('student', 'college', 'closed_by').order_by('-admitted_at')[:6]):
             activity.append(_activity_item(
                 app.admitted_at, 'user-check', 'good',
                 f"{app.student.name} admitted to {app.college.name}",
                 app.closed_by.username if app.closed_by else None,
             ))
-        for app in (Application.objects.filter(commission_reviewed_at__isnull=False)
-                    .select_related('student', 'commission_reviewed_by').order_by('-commission_reviewed_at')[:6]):
-            approved = app.commission_status == 'Approved'
+
+        # status -> (icon, tone, wording)
+        incentive_stages = {
+            'Finance Approved': ('badge-check', 'info', 'Incentive approved by Finance for'),
+            'Approved': ('badge-check', 'good', 'Incentive given final approval for'),
+            'Settled': ('wallet', 'good', 'Incentive paid for'),
+            'Rejected': ('badge-x', 'serious', 'Incentive rejected for'),
+        }
+        incentive_events = (
+            apps_qs.filter(incentive_status__in=list(incentive_stages), incentive_reviewed_at__isnull=False)
+            # The time of the latest step the request has reached.
+            .annotate(event_at=Coalesce(
+                'incentive_settled_at', 'incentive_executive_reviewed_at', 'incentive_reviewed_at'))
+            .select_related(
+                'student', 'incentive_reviewed_by', 'incentive_executive_reviewed_by', 'incentive_settled_by')
+            .order_by('-event_at')[:6]
+        )
+        for app in incentive_events:
+            icon, tone, wording = incentive_stages[app.incentive_status]
+            text = f"{wording} {app.student.name}"
+            if app.incentive_status != 'Rejected' and app.incentive_amount is not None:
+                text += f" (₹{app.incentive_amount})"
+            actor = app.incentive_settled_by or app.incentive_executive_reviewed_by or app.incentive_reviewed_by
             activity.append(_activity_item(
-                app.commission_reviewed_at,
-                'badge-check' if approved else 'badge-x',
-                'good' if approved else 'serious',
-                (f"Commission approved for {app.student.name} (₹{app.commission_amount})" if approved
-                 else f"Commission rejected for {app.student.name}"),
-                app.commission_reviewed_by.username if app.commission_reviewed_by else None,
-            ))
+                app.event_at, icon, tone, text, actor.username if actor else None))
+
         for cre in CREProfile.objects.select_related('user').order_by('-user__date_joined')[:6]:
             activity.append(_activity_item(
                 cre.user.date_joined, 'user-plus', 'info',
@@ -1352,9 +1544,10 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
             'total_admitted': total_admitted,
             'total_removed': total_removed,
             'verified_revenue': verified_revenue,
-            'approved_commission_payout': approved_commission_payout,
-            'pending_commission_count': pending_commission_count,
-            'awaiting_executive_commission_count': awaiting_executive_commission_count,
+            'approved_incentive_payout': approved_incentive_payout,
+            'pending_incentive_count': pending_incentive_count,
+            'awaiting_executive_incentive_count': awaiting_executive_incentive_count,
+            'other_year_waiting': other_year_waiting,
             'pending_verification_count': pending_verification_count,
             'total_colleges': total_colleges,
             'total_partners': total_partners,
@@ -1382,27 +1575,25 @@ class ExecutiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, Te
         return context
 
 
-class ExecutiveCommissionDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, TemplateView):
+class ExecutiveIncentiveDashboardView(AcademicYearFilterMixin, ExecutiveRequiredMixin, TemplateView):
     """
-    The Executive's Commission Desk: the final sign-off stage of the
-    commission workflow. By the time an application lands here, Finance
+    The Executive's Incentive Desk: the final sign-off stage of the
+    incentive workflow. By the time an application lands here, Finance
     has already reviewed it and set the payout amount
-    (commission_status == 'Finance Approved' - see
-    Application.finance_approve_commission in models.py); nothing is
+    (incentive_status == 'Finance Approved' - see
+    Application.finance_approve_incentive in models.py); nothing is
     payable until the Executive also signs off.
 
     Lists every CRE who currently has at least one application waiting
     at this stage - grouped by CRE, not a flat list of applications,
     since the Executive reviews a partner's whole outstanding book at
-    once. Click into a CRE (see ExecutiveCommissionCREDetailView) for
+    once. Click into a CRE (see ExecutiveIncentiveCREDetailView) for
     the itemised list to actually approve or reject.
 
-    Deliberately not scoped by the globally-selected Academic Year (the
-    mixin is only mixed in so the filter bar in base.html still renders
-    correctly on this page) - a payout waiting on sign-off doesn't stop
-    waiting just because a different year is selected elsewhere.
+    Shows the selected Academic Year only (the year the student was admitted
+    into). Requests waiting in other years are pointed out on the page.
     """
-    template_name = 'admission_system/executive_commission_dashboard.html'
+    template_name = 'admission_system/executive_incentive_dashboard.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1414,79 +1605,85 @@ class ExecutiveCommissionDashboardView(AcademicYearFilterMixin, ExecutiveRequire
         # relation the aggregates also reference creates a second join,
         # which inflates Count/Sum beyond the correct per-CRE totals.
         # Matches the same pattern already used for the leaderboard above.
-        awaiting_filter = Q(referrals__commission_status='Finance Approved')
+        awaiting_filter = Q(referrals__incentive_status='Finance Approved') & self.academic_year_q('referrals__')
         cre_rows = (
             CREProfile.objects.select_related('user')
             .annotate(
                 awaiting_count=Count('referrals', filter=awaiting_filter, distinct=True),
-                awaiting_total=Sum('referrals__commission_amount', filter=awaiting_filter),
-                oldest_awaiting_at=Min('referrals__commission_reviewed_at', filter=awaiting_filter),
+                awaiting_total=Sum('referrals__incentive_amount', filter=awaiting_filter),
+                oldest_awaiting_at=Min('referrals__incentive_reviewed_at', filter=awaiting_filter),
             )
             .filter(awaiting_count__gt=0)
             .order_by('oldest_awaiting_at')
         )
 
-        pending_apps = Application.objects.filter(commission_status='Finance Approved')
+        pending_apps = self.year_applications().filter(incentive_status='Finance Approved')
 
         context.update({
+            'other_year_waiting': self.waiting_in_other_years(
+                Application.objects.filter(incentive_status='Finance Approved')),
             'cre_rows': cre_rows,
             'awaiting_cre_count': cre_rows.count(),
             'awaiting_app_count': pending_apps.count(),
-            'awaiting_total_amount': pending_apps.aggregate(total=Sum('commission_amount'))['total'] or 0,
+            'awaiting_total_amount': pending_apps.aggregate(total=Sum('incentive_amount'))['total'] or 0,
             'is_dashboard': True,
             'is_executive': True,
         })
         return context
 
 
-class ExecutiveCommissionCREDetailView(AcademicYearFilterMixin, ExecutiveRequiredMixin, TemplateView):
+class ExecutiveIncentiveCREDetailView(AcademicYearFilterMixin, ExecutiveRequiredMixin, TemplateView):
     """
-    Drill-down from ExecutiveCommissionDashboardView: every commission
+    Drill-down from ExecutiveIncentiveDashboardView: every incentive
     application from one specific CRE, split into the ones awaiting the
-    Executive's final sign-off (commission_status == 'Finance Approved'
+    Executive's final sign-off (incentive_status == 'Finance Approved'
     - actionable, with Approve/Reject buttons) and that CRE's own past
-    commission history (Approved/Settled/Rejected - read-only context;
+    incentive history (Approved/Settled/Rejected - read-only context;
     'Approved' here just means the Finance Manager hasn't uploaded the
     payment receipt and settled it yet - see
-    Application.settle_commission in models.py).
+    Application.settle_incentive in models.py).
 
-    Deliberately not scoped by the globally-selected Academic Year, for
-    the same reason as ExecutiveCommissionDashboardView above.
+    Both lists show the selected Academic Year only, like
+    ExecutiveIncentiveDashboardView above.
     """
-    template_name = 'admission_system/executive_commission_cre_detail.html'
+    template_name = 'admission_system/executive_incentive_cre_detail.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         cre_profile = get_object_or_404(CREProfile.objects.select_related('user'), id=kwargs.get('cre_id'))
 
-        awaiting_apps = Application.objects.filter(
-            referred_by=cre_profile, commission_status='Finance Approved'
-        ).select_related('student', 'college', 'course', 'commission_reviewed_by').order_by('commission_reviewed_at')
+        cre_apps = self.year_applications().filter(referred_by=cre_profile)
 
-        history_apps = Application.objects.filter(
-            referred_by=cre_profile, commission_status__in=['Approved', 'Settled', 'Rejected']
+        awaiting_apps = cre_apps.filter(
+            incentive_status='Finance Approved'
+        ).select_related('student', 'college', 'course', 'incentive_reviewed_by').order_by('incentive_reviewed_at')
+
+        history_apps = cre_apps.filter(
+            incentive_status__in=['Approved', 'Settled', 'Rejected']
         ).select_related(
-            'student', 'college', 'course', 'commission_reviewed_by', 'commission_executive_reviewed_by',
-            'commission_settled_by',
-        ).order_by('-commission_reviewed_at')[:25]
+            'student', 'college', 'course', 'incentive_reviewed_by', 'incentive_executive_reviewed_by',
+            'incentive_settled_by',
+        ).order_by('-incentive_reviewed_at')[:25]
 
         context.update({
             'cre_profile': cre_profile,
             'awaiting_apps': awaiting_apps,
-            'awaiting_total': awaiting_apps.aggregate(total=Sum('commission_amount'))['total'] or 0,
+            'awaiting_total': awaiting_apps.aggregate(total=Sum('incentive_amount'))['total'] or 0,
             'history_apps': history_apps,
+            'other_year_waiting': self.waiting_in_other_years(
+                Application.objects.filter(referred_by=cre_profile, incentive_status='Finance Approved')),
             'is_dashboard': True,
             'is_executive': True,
         })
         return context
 
 
-class ExecutiveCommissionActionView(ExecutiveRequiredMixin, View):
+class ExecutiveIncentiveActionView(ExecutiveRequiredMixin, View):
     """
-    Handles the Approve/Reject buttons on the Executive's Commission
+    Handles the Approve/Reject buttons on the Executive's Incentive
     Desk (CRE detail page). Delegates to
-    Application.executive_approve_commission() /
-    executive_reject_commission() (models.py), which only act on
+    Application.executive_approve_incentive() /
+    executive_reject_incentive() (models.py), which only act on
     applications still at the 'Finance Approved' stage, so a double
     click or a stale page can't double-process one. Always redirects
     back to the CRE detail page the action was taken from.
@@ -1497,16 +1694,16 @@ class ExecutiveCommissionActionView(ExecutiveRequiredMixin, View):
         )
         action = request.POST.get('action')
 
-        if application.commission_status != 'Finance Approved':
-            messages.info(request, f"The commission application for {application.student.name} has already moved on.")
+        if application.incentive_status != 'Finance Approved':
+            messages.info(request, f"The incentive application for {application.student.name} has already moved on.")
         elif action == 'approve':
-            application.executive_approve_commission(user=request.user)
-            messages.success(request, f"Final approval given for {application.student.name}'s ₹{application.commission_amount} commission.")
+            application.executive_approve_incentive(user=request.user)
+            messages.success(request, f"Final approval given for {application.student.name}'s ₹{application.incentive_amount} incentive.")
         elif action == 'reject':
-            application.executive_reject_commission(user=request.user)
-            messages.warning(request, f"Commission rejected for {application.student.name}.")
+            application.executive_reject_incentive(user=request.user)
+            messages.warning(request, f"Incentive rejected for {application.student.name}.")
 
-        return redirect('executive_commission_cre_detail', cre_id=application.referred_by_id)
+        return redirect('executive_incentive_cre_detail', cre_id=application.referred_by_id)
 
 
 from .forms import StudentAdmissionForm
@@ -1673,6 +1870,7 @@ def apply_admission(request, college_slug, username, cre_id):
     })
 
 from django.db import transaction
+
 
 def manual_payment(request):
     pending_student_data = request.session.get('pending_student_data')

@@ -21,9 +21,9 @@
             </nav>
             <div class="mt-4 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div>
-                    <span class="ed-eyebrow tone-iris"><i data-lucide="building-2" class="w-3.5 h-3.5"></i> {{ college.name }}</span>
+                    <span class="ed-eyebrow tone-iris"><i data-lucide="building-2" class="w-3.5 h-3.5"></i> {{ college.name }}{% if selected_academic_year %} &middot; {{ selected_academic_year.name }}{% endif %}</span>
                     <h1 class="ed-title mt-2">{{ course.name }}</h1>
-                    <p class="ed-sub mt-2 max-w-xl">Admit students, look after seats and confirm who has earned a partner commission, all in one place.</p>
+                    <p class="ed-sub mt-2 max-w-xl">Admit students into an academic year, look after that year's seats and confirm who has earned a partner incentive, all in one place.</p>
                 </div>
                 <a href="{% url 'campus_manager_export_csv' %}?course_id={{ course.id }}" class="ed-btn ed-btn-mint shrink-0">
                     <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export to Excel
@@ -42,61 +42,88 @@
         <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s">
             <span class="ed-icon-tile"><i data-lucide="party-popper" class="w-5 h-5"></i></span>
             <div class="ed-stat-value mt-5" data-count="{{ admitted_count }}">{{ admitted_count }}</div>
-            <p class="ed-stat-label mt-2">Admitted</p>
+            <p class="ed-stat-label mt-2">Admitted{% if selected_academic_year %} in {{ selected_academic_year.name }}{% endif %}</p>
         </div>
-        <!-- Seats allocated: the Campus Manager sets the course's total capacity here.
-             Available seats below is never typed in - it is always Total minus Admitted. -->
+        <!-- Seats allocated: the Campus Manager sets this course's capacity for the academic
+             year on screen. Seats left is never typed in - it is always capacity minus the
+             students admitted into that year. -->
         <div class="ed-card ed-stat tone-sun reveal" style="--d:.1s">
             <div class="flex items-start justify-between gap-3">
                 <span class="ed-icon-tile"><i data-lucide="armchair" class="w-5 h-5"></i></span>
-                <button type="button"
-                    onclick="document.getElementById('seats-allocated-display').classList.toggle('hidden'); document.getElementById('seats-allocated-edit-form').classList.toggle('hidden');"
-                    class="ed-btn ed-btn-soft ed-btn-sm" title="Change allocated seats">
+                {% if selected_academic_year %}
+                <button type="button" id="seats-edit-toggle" aria-expanded="false" aria-controls="seats-allocated-edit-form"
+                    class="ed-btn ed-btn-soft ed-btn-sm" title="Edit seats for {{ selected_academic_year.name }}">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
                 </button>
+                {% endif %}
             </div>
             <div id="seats-allocated-display">
-                <div class="ed-stat-value mt-5">{{ course.total_seats }}</div>
+                {% if seats.is_tracked %}
+                <div class="ed-stat-value mt-5">{{ seats.total }}</div>
+                {% else %}
+                <div class="ed-stat-value mt-5 ed-muted" style="font-size:1.6rem;line-height:2.35rem">Not set</div>
+                {% endif %}
             </div>
-            <form id="seats-allocated-edit-form" method="post" action="{% url 'campus_manager_update_seats' course.id %}" class="hidden mt-5">
+            {% if selected_academic_year %}
+            <form id="seats-allocated-edit-form" method="post" data-submit-once
+                action="{% url 'campus_manager_update_seats' course.id %}" class="hidden mt-5">
                 {% csrf_token %}
-                <label for="seats-input" class="sr-only">Total seats</label>
+                <input type="hidden" name="view_year" value="{{ selected_academic_year.id }}">
+                <label for="total-seats-input" class="sr-only">Seats for {{ selected_academic_year.name }}</label>
                 <div class="flex items-center gap-2">
-                    <input id="seats-input" type="number" name="total_seats" min="0" value="{{ course.total_seats }}" required autofocus class="ed-input ed-input-sm font-display font-bold" style="font-size:1.1rem">
+                    <input id="total-seats-input" type="number" name="total_seats" min="0" max="{{ max_seats }}" step="1"
+                        value="{{ seats.total }}" required class="ed-input ed-input-sm font-display font-bold" style="font-size:1.1rem">
                     <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm shrink-0"><i data-lucide="check" class="w-4 h-4"></i> Save</button>
                 </div>
+                <p class="ed-help">For {{ selected_academic_year.name }} only. Enter 0 to remove the limit.</p>
             </form>
-            <p class="ed-stat-label mt-2">Seats allocated</p>
+            {% endif %}
+            <p class="ed-stat-label mt-2">Seats allocated{% if selected_academic_year %} &middot; {{ selected_academic_year.name }}{% endif %}</p>
         </div>
     </section>
 
-    <!-- ===== Seat capacity ===== -->
-    <section class="ed-card p-6 sm:p-7 reveal {% if course.total_seats > 0 and course.available_seats <= 0 %}tone-coral{% else %}tone-mint{% endif %}">
+    {% if not selected_academic_year %}
+    <!-- ===== No academic year configured ===== -->
+    <div role="alert" class="ed-card tone-sun p-4 sm:p-5 flex items-center gap-4 reveal" style="background:var(--sun-soft);border-color:transparent">
+        <span class="ed-icon-tile ed-wiggle"><i data-lucide="alert-triangle" class="w-5 h-5"></i></span>
+        <p class="text-sm font-semibold" style="color:#8A5A00">No academic year has been set up yet, so students cannot be admitted. Ask your administrator to add one.</p>
+    </div>
+    {% elif seats.is_tracked %}
+    <!-- ===== Seat capacity (read-only) ===== -->
+    <section class="ed-card p-6 sm:p-7 reveal {% if seats.is_full %}tone-coral{% else %}tone-mint{% endif %}">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-                <p class="ed-kicker">Seats still open</p>
+                <p class="ed-kicker">Seats still open &middot; {{ selected_academic_year.name }}</p>
                 <div class="mt-2 flex items-baseline gap-2">
-                    <span class="font-display font-extrabold tracking-tight leading-none" style="font-size:2.75rem;color:{% if course.total_seats > 0 and course.available_seats <= 0 %}var(--coral){% else %}var(--ink){% endif %}">{{ course.available_seats }}</span>
-                    <span class="ed-muted font-semibold">/ {{ course.total_seats }} allocated</span>
+                    <span class="font-display font-extrabold tracking-tight leading-none" style="font-size:2.75rem;color:{% if seats.is_full %}var(--coral){% else %}var(--ink){% endif %}">{{ seats.available }}</span>
+                    <span class="ed-muted font-semibold">/ {{ seats.total }} allocated</span>
                 </div>
             </div>
-            {% if course.total_seats > 0 %}
-            <span class="ed-pill {% if course.available_seats <= 0 %}tone-coral ed-pill-live{% else %}tone-mint{% endif %}">{{ course.occupied_seats }} of {{ course.total_seats }} filled</span>
-            {% endif %}
+            <span class="ed-pill {% if seats.is_full %}tone-coral ed-pill-live{% else %}tone-mint{% endif %}">{{ seats.filled }} of {{ seats.total }} filled</span>
         </div>
-        {% if course.total_seats > 0 %}
-        <div class="ed-meter mt-5" style="height:12px;--tone-2:{% if course.available_seats <= 0 %}#FF5FA2{% else %}#2FB2FF{% endif %}">
-            <span style="width: {% widthratio course.occupied_seats course.total_seats 100 %}%; max-width:100%"></span>
+        <div class="ed-meter mt-5" style="height:12px;--tone-2:{% if seats.is_full %}#FF5FA2{% else %}#2FB2FF{% endif %}"
+            role="progressbar" aria-label="Seats filled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ seats.percent_filled }}">
+            <span style="width: {{ seats.percent_filled }}%; max-width:100%"></span>
         </div>
-        {% else %}
-        <p class="mt-4 text-sm ed-muted">No seats allocated yet. Use <strong>Edit</strong> on the seats card above to set a capacity.</p>
-        {% endif %}
     </section>
 
-    {% if course.total_seats > 0 and course.available_seats <= 0 %}
-    <div class="ed-card tone-coral p-4 sm:p-5 flex items-center gap-4 reveal" style="background:var(--coral-soft);border-color:transparent">
+    {% if seats.is_full %}
+    <div role="alert" class="ed-card tone-coral p-4 sm:p-5 flex items-center gap-4 reveal" style="background:var(--coral-soft);border-color:transparent">
         <span class="ed-icon-tile ed-wiggle"><i data-lucide="alert-triangle" class="w-5 h-5"></i></span>
-        <p class="text-sm font-semibold" style="color:#B23A22">Every seat in this programme is taken. Raise the allocated seats above to admit more students.</p>
+        <p class="text-sm font-semibold" style="color:#B23A22">This course is full for {{ selected_academic_year.name }}. Raise the seats for this year above to admit more students, or admit them into another year.</p>
+    </div>
+    {% endif %}
+    {% else %}
+    <!-- ===== Seats not set for this year: admissions are not limited ===== -->
+    <div role="alert" class="ed-card tone-sun p-4 sm:p-5 flex items-start gap-4 reveal" style="background:var(--sun-soft);border-color:transparent">
+        <span class="ed-icon-tile ed-wiggle"><i data-lucide="alert-triangle" class="w-5 h-5"></i></span>
+        <p class="text-sm font-semibold" style="color:#8A5A00">
+            Seats for {{ selected_academic_year.name }} are not set, so admissions for this year have no limit.
+            Use <strong>Edit</strong> on the seats card to set them.
+            {% if previous_allocation %}
+            ({{ previous_allocation.academic_year.name }} had {{ previous_allocation.total_seats }} seats.)
+            {% endif %}
+        </p>
     </div>
     {% endif %}
 
@@ -105,7 +132,7 @@
         <div class="ed-card-head">
             <div>
                 <h2 class="ed-section-title">Students</h2>
-                <p class="ed-section-sub">{{ applications.count }} application{{ applications.count|pluralize }} in this programme</p>
+                <p class="ed-section-sub">{{ applications.count }} application{{ applications.count|pluralize }} in this programme{% if selected_academic_year %} for {{ selected_academic_year.name }}{% endif %}</p>
             </div>
             <div class="relative w-full sm:w-64">
                 <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ed-muted pointer-events-none"></i>
@@ -133,8 +160,8 @@
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="ed-strong">{{ app.student.name }}</span>
-                                        {% if app.status == 'Admitted' %}<span class="ed-pill tone-mint" style="font-size:10px">Admitted</span>
-                                        {% elif app.status == 'Removed' %}<span class="ed-pill tone-coral" style="font-size:10px">Removed</span>{% endif %}
+                                        {% if app.status == 'Admitted' %}<span class="ed-pill tone-mint" style="font-size:10px">Admitted {{ app.admission_year.name }}</span>
+                                        {% elif app.status == 'Removed' %}<span class="ed-pill tone-coral" style="font-size:10px">Removed {{ app.admission_year.name }}</span>{% endif %}
                                     </div>
                                     <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
                                 </div>
@@ -151,34 +178,44 @@
                         <td class="text-right">
                             {% if app.status == 'Admitted' %}
                             <div class="inline-flex flex-wrap items-center justify-end gap-2">
-                                {% if app.eligible_for_commission %}
-                                <span class="ed-pill tone-sun no-dot" title="Eligible for commission"><i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Commission eligible</span>
+                                <button type="button" data-year-dialog="move"
+                                    data-action="{% url 'campus_manager_change_admission_year' app.id %}"
+                                    data-student="{{ app.student.name }}"
+                                    data-current-year="{{ app.admission_year_id }}"
+                                    {% if not has_open_year %}disabled title="Every academic year is full"{% else %}title="Move to another academic year"{% endif %}
+                                    class="ed-btn ed-btn-ghost ed-btn-sm">
+                                    <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i> Change year
+                                </button>
+
+                                {% if app.eligible_for_incentive %}
+                                <span class="ed-pill tone-sun no-dot" title="Eligible for incentive"><i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Incentive eligible</span>
                                 {% else %}
-                                <form method="post" action="{% url 'campus_manager_mark_commission_eligible' app.id %}"
-                                    onsubmit="return confirm('Mark this student as eligible for commission? The referring partner will then be able to claim it.');">
+                                <form method="post" action="{% url 'campus_manager_mark_incentive_eligible' app.id %}" data-submit-once
+                                    onsubmit="return confirm('Mark this student as eligible for incentive? The referring partner will then be able to claim it.');">
                                     {% csrf_token %}
-                                    <button type="submit" class="ed-btn ed-btn-sunny ed-btn-sm" title="Mark eligible for commission">
-                                        <i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Mark commission eligible
+                                    <input type="hidden" name="view_year" value="{{ selected_academic_year.id }}">
+                                    <button type="submit" class="ed-btn ed-btn-sunny ed-btn-sm" title="Mark eligible for incentive">
+                                        <i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Mark incentive eligible
                                     </button>
                                 </form>
                                 {% endif %}
-                                <form method="post" action="{% url 'campus_manager_remove_student' app.id %}"
+                                <form method="post" action="{% url 'campus_manager_remove_student' app.id %}" data-submit-once
                                     onsubmit="return confirm('Remove this student from the programme? Their seat will open up again.');">
                                     {% csrf_token %}
+                                    <input type="hidden" name="view_year" value="{{ selected_academic_year.id }}">
                                     <button type="submit" class="ed-btn ed-btn-ghost ed-btn-sm" style="color:#D9432A" title="Remove from programme">
                                         <i data-lucide="user-x" class="w-3.5 h-3.5"></i> Remove
                                     </button>
                                 </form>
                             </div>
                             {% else %}
-                            <form method="post" action="{% url 'campus_manager_admit_student' app.id %}"
-                                onsubmit="return confirm('Admit this student? One seat in this programme will be used.');">
-                                {% csrf_token %}
-                                <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm"
-                                    {% if course.total_seats > 0 and course.available_seats <= 0 %}disabled title="No seats available" style="opacity:.45;cursor:not-allowed"{% endif %}>
-                                    <i data-lucide="{% if app.status == 'Removed' %}rotate-ccw{% else %}check{% endif %}" class="w-3.5 h-3.5"></i> {% if app.status == 'Removed' %}Re-admit{% else %}Admit{% endif %}
-                                </button>
-                            </form>
+                            <button type="button" data-year-dialog="admit"
+                                data-action="{% url 'campus_manager_admit_student' app.id %}"
+                                data-student="{{ app.student.name }}"
+                                {% if not year_options %}disabled title="No academic year has been set up"{% elif not has_open_year %}disabled title="No seats available in any academic year"{% endif %}
+                                class="ed-btn ed-btn-primary ed-btn-sm">
+                                <i data-lucide="{% if app.status == 'Removed' %}rotate-ccw{% else %}check{% endif %}" class="w-3.5 h-3.5"></i> {% if app.status == 'Removed' %}Re-admit{% else %}Admit{% endif %}
+                            </button>
                             {% endif %}
                         </td>
                     </tr>
@@ -198,4 +235,114 @@
         </div>
     </section>
 </div>
+
+<!-- ===== One dialog for Admit / Re-admit / Change year: always asks "which academic year?" ===== -->
+<dialog id="year-dialog" class="ed-dialog" aria-labelledby="year-dialog-title">
+    <form id="year-dialog-form" method="post" class="ed-form p-7 space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="view_year" value="{{ selected_academic_year.id }}">
+
+        <div>
+            <h2 id="year-dialog-title" class="font-display font-bold text-xl">Admit student</h2>
+            <p class="text-sm ed-sub mt-1">
+                <span id="year-dialog-student" class="ed-strong break-words" style="font-weight:700;color:var(--ink)"></span>
+                &middot; {{ course.name }}
+            </p>
+        </div>
+
+        <div>
+            <label for="admission-year-select" class="ed-label">Academic year</label>
+            <select id="admission-year-select" name="admission_year" required>
+                <option value="">Choose an academic year&hellip;</option>
+                {% for option in year_options %}
+                <option value="{{ option.year.id }}" data-full="{{ option.seats.is_full|yesno:'1,0' }}" {% if option.seats.is_full %}disabled{% endif %}>
+                    {{ option.year.name }}{% if option.year.id == current_academic_year_id %} (current){% endif %} &mdash; {% if option.seats.is_full %}full ({{ option.seats.filled }} of {{ option.seats.total }}){% elif option.seats.is_tracked %}{{ option.seats.available }} of {{ option.seats.total }} seats left{% else %}seats not set, no limit{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+            <p class="ed-help">The seat is counted against the year you choose.</p>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" id="year-dialog-cancel" class="ed-btn ed-btn-ghost">Cancel</button>
+            <button type="submit" id="year-dialog-submit" class="ed-btn ed-btn-primary">Admit</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        // Seats "Edit": swap the number for the edit form and back.
+        var toggle = document.getElementById('seats-edit-toggle');
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                var form = document.getElementById('seats-allocated-edit-form');
+                var opening = form.classList.contains('hidden');
+                form.classList.toggle('hidden', !opening);
+                document.getElementById('seats-allocated-display').classList.toggle('hidden', opening);
+                toggle.setAttribute('aria-expanded', String(opening));
+                if (opening) document.getElementById('total-seats-input').select();
+            });
+        }
+
+        // Stop double submits (runs after any confirm() on the form).
+        document.querySelectorAll('form[data-submit-once], #year-dialog-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (e.defaultPrevented) return;
+                if (form.dataset.sending) { e.preventDefault(); return; }
+                form.dataset.sending = '1';
+                var button = form.querySelector('[type="submit"]');
+                if (button) button.disabled = true;
+            });
+        });
+        // Coming back with the browser's Back button must not leave buttons stuck.
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+            document.querySelectorAll('form[data-sending]').forEach(function (form) {
+                delete form.dataset.sending;
+                var button = form.querySelector('[type="submit"]');
+                if (button) button.disabled = false;
+            });
+        });
+
+        var dialog = document.getElementById('year-dialog');
+        var dialogForm = document.getElementById('year-dialog-form');
+        var select = document.getElementById('admission-year-select');
+        var submit = document.getElementById('year-dialog-submit');
+
+        document.querySelectorAll('[data-year-dialog]').forEach(function (opener) {
+            opener.addEventListener('click', function () {
+                var moving = opener.dataset.yearDialog === 'move';
+                dialogForm.action = opener.dataset.action;
+                delete dialogForm.dataset.sending;
+                submit.disabled = false;
+                submit.textContent = moving ? 'Move student' : 'Admit';
+                document.getElementById('year-dialog-title').textContent =
+                    moving ? 'Change academic year' : 'Admit student';
+                document.getElementById('year-dialog-student').textContent = opener.dataset.student;
+
+                var open = [];
+                Array.prototype.forEach.call(select.options, function (option) {
+                    if (!option.value) return;
+                    var isCurrent = moving && option.value === opener.dataset.currentYear;
+                    option.disabled = option.dataset.full === '1' || isCurrent;
+                    if (!option.disabled) open.push(option);
+                });
+                // The year is always chosen on purpose, unless there is only one.
+                select.value = (select.options.length === 2 && open.length === 1) ? open[0].value : '';
+                dialog.showModal();
+                select.focus();
+            });
+        });
+
+        document.getElementById('year-dialog-cancel').addEventListener('click', function () {
+            dialog.close();
+        });
+        dialog.addEventListener('click', function (e) {
+            if (e.target === dialog) dialog.close();  // click on the backdrop
+        });
+    })();
+</script>
 {% endblock %}

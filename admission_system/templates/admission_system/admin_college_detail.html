@@ -41,7 +41,7 @@
         <div class="ed-card-head">
             <div>
                 <h2 class="ed-section-title">Programme catalogue</h2>
-                <p class="ed-section-sub">Every course at this campus with live seat availability.</p>
+                <p class="ed-section-sub">Every course at this campus with live seat availability{% if selected_academic_year %} for {{ selected_academic_year.name }}{% endif %}.</p>
             </div>
         </div>
         <div class="ed-table-wrap">
@@ -62,16 +62,16 @@
                         <td class="max-w-md"><p class="text-sm ed-sub line-clamp-2">{{ course.description|default:"—" }}</p></td>
                         <td class="text-center"><span class="ed-pill tone-mint no-dot">{{ course.admitted_count }}</span></td>
                         <td class="min-w-[180px]">
-                            {% if course.total_seats > 0 %}
+                            {% if course.seats.is_tracked %}
                             <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-                                <span class="{% if course.available_seats <= 0 %}text-coral{% else %}ed-sub{% endif %}">{% if course.available_seats <= 0 %}Full{% else %}{{ course.available_seats }} left{% endif %}</span>
-                                <span class="ed-muted">{{ course.total_seats }} total</span>
+                                <span class="{% if course.seats.is_full %}text-coral{% else %}ed-sub{% endif %}">{{ course.seats.available }} / {{ course.seats.total }}{% if course.seats.is_full %} &middot; Full{% else %} left{% endif %}</span>
+                                <span class="ed-muted">{{ course.seats.filled }} filled</span>
                             </div>
-                            <div class="ed-meter {% if course.available_seats <= 0 %}tone-coral{% else %}tone-mint{% endif %}" style="--tone-2:{% if course.available_seats <= 0 %}#FF5FA2{% else %}#2FB2FF{% endif %}">
-                                <span style="width: {% widthratio course.admitted_count course.total_seats 100 %}%; max-width:100%"></span>
+                            <div class="ed-meter {% if course.seats.is_full %}tone-coral{% else %}tone-mint{% endif %}" style="--tone-2:{% if course.seats.is_full %}#FF5FA2{% else %}#2FB2FF{% endif %}">
+                                <span style="width: {{ course.seats.percent_filled }}%; max-width:100%"></span>
                             </div>
                             {% else %}
-                            <span class="text-xs ed-muted italic">Not tracked</span>
+                            <span class="text-xs ed-muted italic">Not set{% if selected_academic_year %} for {{ selected_academic_year.name }}{% endif %}</span>
                             {% endif %}
                         </td>
                         <td class="text-right">

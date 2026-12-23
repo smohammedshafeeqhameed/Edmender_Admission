@@ -41,6 +41,8 @@
         </div>
     </section>
 
+    {% include 'admission_system/_other_years_waiting.html' with label="This partner's requests" %}
+
     <!-- ===== Awaiting ===== -->
     <section class="ed-card overflow-hidden reveal">
         <div class="ed-card-head">
@@ -75,7 +77,7 @@
                             <span class="block text-xs ed-muted mt-1.5">{{ app.course.name }}</span>
                         </td>
                         <td>
-                            <span class="block text-sm">{{ app.commission_reviewed_by.get_full_name|default:app.commission_reviewed_by.username|default:"—" }}</span>
+                            <span class="block text-sm">{% if app.commission_reviewed_by %}{{ app.commission_reviewed_by.get_full_name|default:app.commission_reviewed_by.username }}{% else %}—{% endif %}</span>
                             <span class="block text-xs ed-muted">{{ app.commission_reviewed_at|date:"j M Y" }}</span>
                         </td>
                         <td class="text-right"><span class="ed-pill tone-sun no-dot font-display" style="font-size:15px">₹{{ app.commission_amount|floatformat:"0" }}</span></td>

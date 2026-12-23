@@ -118,6 +118,9 @@
                 <dl class="relative mt-5 space-y-4">
                     <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">Campus</dt><dd class="mt-1 font-display font-bold text-lg leading-tight">{{ app.college.name }}</dd></div>
                     <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">Programme</dt><dd class="mt-1 font-display font-bold text-lg leading-tight text-[#FFC93C]">{{ app.course.name }}</dd></div>
+                    {% if app.admission_year %}
+                    <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">{% if app.status == 'Removed' %}Was Admitted Into{% else %}Admitted Into{% endif %}</dt><dd class="mt-1 font-display font-bold text-lg leading-tight">{{ app.admission_year.name }}</dd></div>
+                    {% endif %}
                     {% if app.addon_course %}
                     <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">Add-on</dt><dd class="mt-1 text-white/85">{{ app.addon_course }}</dd></div>
                     {% endif %}

@@ -1,0 +1,489 @@
+{% extends 'admission_system/base.html' %}
+{% load static %}
+
+{% block title %}Incentive claims &middot; Edmender Finance Desk{% endblock %}
+
+{% block extra_css %}
+<style>
+    .flow { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 768px) { .flow { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .flow-step { position: relative; padding: 18px; border-radius: 20px; background: #fff; border: 1px solid var(--line); transition: transform .3s var(--spring), box-shadow .3s; }
+    .flow-step:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .flow-step .num { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 2.4rem; letter-spacing: -.04em; line-height: 1; color: var(--tone); }
+    @media (min-width: 768px) {
+        .flow-step:not(:last-child)::after { content: ''; position: absolute; right: -11px; top: 50%; width: 10px; height: 2px; background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 7px); }
+    }
+    .partner-chip { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--iris); background: var(--iris-soft); flex-shrink: 0; text-transform: uppercase; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ed-stack">
+    <!-- ===== Head ===== -->
+    <section class="ed-head reveal" style="background:linear-gradient(120deg,#fff 50%,#FFF6D6)">
+        <svg class="ed-head-art" viewBox="0 0 340 340" aria-hidden="true">
+            <circle cx="215" cy="150" r="105" fill="#FFF0C2"/>
+            <circle cx="215" cy="150" r="62" fill="#FFC93C"/>
+            <text x="215" y="172" text-anchor="middle" font-size="64" font-weight="800" fill="#1B1640" font-family="Bricolage Grotesque, sans-serif">%</text>
+            <g class="ed-spin-slow" style="transform-origin:215px 150px"><circle cx="215" cy="45" r="10" fill="#FF6A4D"/><circle cx="320" cy="150" r="7" fill="#14C79A"/></g>
+        </svg>
+        <div class="ed-head-body">
+            <nav class="ed-crumbs" aria-label="Breadcrumb">
+                <a href="{% url 'finance_dashboard' %}">Fee verification</a><span class="sep">/</span>
+                <span class="here">Incentive claims</span>
+            </nav>
+            <span class="ed-eyebrow tone-sun mt-4"><i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Partner incentives</span>
+            <h1 class="ed-title mt-2">Reward the people <span class="font-serif-i" style="color:#E0A800">who bring students in.</span></h1>
+            <p class="ed-sub mt-3 flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4"></i> {% now "l, j F Y" %}</p>
+        </div>
+    </section>
+
+    <!-- ===== Flow ===== -->
+    <section class="flow" aria-label="Incentive progress">
+        <div class="flow-step tone-sun reveal">
+            <div class="flex items-center justify-between"><span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="inbox" class="w-4 h-4"></i></span>{% if pending_incentive_count > 0 %}<span class="ed-pill tone-sun ed-pill-live" style="font-size:10px">Your turn</span>{% endif %}</div>
+            <div class="num mt-4" data-count="{{ pending_incentive_count }}">{{ pending_incentive_count }}</div>
+            <p class="text-sm font-semibold mt-1">New claims</p>
+            <p class="text-xs ed-muted">Set an amount or decline</p>
+        </div>
+        <div class="flow-step tone-sky reveal" style="--d:.05s">
+            <span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="send" class="w-4 h-4"></i></span>
+            <div class="num mt-4" data-count="{{ awaiting_executive_count }}">{{ awaiting_executive_count }}</div>
+            <p class="text-sm font-semibold mt-1">With the executive</p>
+            <p class="text-xs ed-muted">Waiting for final sign-off</p>
+        </div>
+        <div class="flow-step tone-mint reveal" style="--d:.1s">
+            <span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+            <div class="num mt-4" data-count="{{ approved_incentive_count }}">{{ approved_incentive_count }}</div>
+            <p class="text-sm font-semibold mt-1">Ready to pay</p>
+            <p class="text-xs ed-muted">Pay, then upload the receipt</p>
+        </div>
+        <div class="flow-step tone-iris reveal" style="--d:.15s">
+            <span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="badge-check" class="w-4 h-4"></i></span>
+            <div class="num mt-4" data-count="{{ settled_incentive_count }}">{{ settled_incentive_count }}</div>
+            <p class="text-sm font-semibold mt-1">Settled</p>
+            <p class="text-xs ed-muted"><span data-count="{{ rejected_incentive_count }}">{{ rejected_incentive_count }}</span> declined in total</p>
+        </div>
+    </section>
+
+    {% include 'admission_system/_other_years_waiting.html' with label='Incentive requests' %}
+
+    <!-- ===== New claims ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-sun" style="width:40px;height:40px;border-radius:13px"><i data-lucide="bell-ring" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">New claims</h2>
+                    <p class="ed-section-sub">Approve with a payout amount and it moves to the executive.</p>
+                </div>
+            </div>
+            <form method="get" class="flex items-center gap-2 w-full sm:w-auto">
+                <label for="com-college" class="sr-only">Campus</label>
+                <select id="com-college" name="college" onchange="this.form.submit()" class="ed-input ed-input-sm" style="min-width:200px">
+                    <option value="">All campuses</option>
+                    {% for college in all_colleges %}
+                    <option value="{{ college.id }}" {% if request.GET.college == college.id|stringformat:"i" %}selected{% endif %}>{{ college.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if request.GET.college %}
+                <a href="?" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Clear filter" aria-label="Clear filter"><i data-lucide="filter-x" class="w-4 h-4"></i></a>
+                {% endif %}
+            </form>
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[1000px]">
+                <thead>
+                    <tr>
+                        <th>Partner</th>
+                        <th>Student</th>
+                        <th>Campus &amp; programme</th>
+                        <th>Claimed</th>
+                        <th class="text-right">Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in pending_incentive_apps %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="partner-chip">{{ app.referred_by.user.username|default:"DR"|slice:":2" }}</span>
+                                <div class="min-w-0">
+                                    <span class="block ed-strong">{{ app.referred_by.user.username|default:"Direct" }}</span>
+                                    <span class="block text-xs ed-muted">{{ app.referred_by.user.email|default:"—" }}{% if app.referred_by.phone %} &middot; {{ app.referred_by.phone }}{% endif %}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="block font-semibold">{{ app.student.name }}</span>
+                            <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
+                        </td>
+                        <td>
+                            <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ app.college.name }}</span>
+                            <span class="block text-xs ed-muted mt-1.5">{{ app.course.name }}</span>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            <span class="block text-sm font-semibold">{{ app.incentive_applied_at|date:"j M Y" }}</span>
+                            <span class="block text-xs ed-muted">{{ app.incentive_applied_at|time:"g:i A" }}</span>
+                        </td>
+                        <td>
+                            <div class="flex items-center justify-end gap-2">
+                                <form method="post" action="{% url 'finance_incentive_action' app.id %}" class="js-incentive-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="approve">
+                                    <input type="hidden" name="amount" class="js-incentive-amount-field">
+                                    <button type="button" class="ed-btn ed-btn-mint ed-btn-sm"
+                                        data-student="{{ app.student.name }}" data-cre="{{ app.referred_by.user.username|default:'Direct' }}"
+                                        onclick="openIncentiveApproveModal(this, this.dataset.student, this.dataset.cre)" title="Approve and set the payout">
+                                        <i data-lucide="check" class="w-4 h-4"></i> Approve
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'finance_incentive_action' app.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" name="action" value="reject" onclick="return confirm('Decline this incentive claim?');" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" style="color:#D9432A" title="Decline claim" aria-label="Decline claim">
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="ed-empty tone-sun">
+                                <div class="ed-empty-art ed-float"><i data-lucide="sun" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No new claims</p>
+                                <p class="text-sm ed-muted mt-1">When a partner claims an incentive, it lands here first.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ===== With the executive (read-only: Finance approved, Executive gives the final sign-off) ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-sky" style="width:40px;height:40px;border-radius:13px"><i data-lucide="send" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">With the executive</h2>
+                    <p class="ed-section-sub">You've approved these. They become payable once the executive signs off.</p>
+                </div>
+            </div>
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[1000px]">
+                <thead>
+                    <tr>
+                        <th>Partner</th>
+                        <th>Student</th>
+                        <th>Campus &amp; programme</th>
+                        <th>You approved</th>
+                        <th class="text-right">Payout</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in awaiting_executive_apps %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="partner-chip" style="color:#1C8FD1;background:var(--sky-soft)">{{ app.referred_by.user.username|default:"DR"|slice:":2" }}</span>
+                                <div class="min-w-0">
+                                    <span class="block ed-strong">{{ app.referred_by.user.username|default:"Direct" }}</span>
+                                    <span class="block text-xs ed-muted">{{ app.referred_by.user.email|default:"—" }}{% if app.referred_by.phone %} &middot; {{ app.referred_by.phone }}{% endif %}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="block font-semibold">{{ app.student.name }}</span>
+                            <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
+                        </td>
+                        <td>
+                            <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ app.college.name }}</span>
+                            <span class="block text-xs ed-muted mt-1.5">{{ app.course.name }}</span>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            <span class="block text-sm font-semibold">{{ app.incentive_reviewed_at|date:"j M Y" }}</span>
+                            <span class="block text-xs ed-muted">{{ app.incentive_reviewed_at|time:"g:i A" }}</span>
+                        </td>
+                        <td class="text-right"><span class="ed-pill tone-sky no-dot font-display" style="font-size:14px">₹{{ app.incentive_amount|floatformat:"0" }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="ed-empty tone-sky">
+                                <div class="ed-empty-art"><i data-lucide="send" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">Nothing waiting on the executive</p>
+                                <p class="text-sm ed-muted mt-1">Claims you approve will wait here for final sign-off.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ===== Ready to pay (Executive approved; Finance pays the partner, then uploads the receipt to settle) ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-mint" style="width:40px;height:40px;border-radius:13px"><i data-lucide="wallet" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">Ready to pay</h2>
+                    <p class="ed-section-sub">Signed off by the executive. Pay the partner, then upload the receipt to close it.</p>
+                </div>
+            </div>
+            {% if ready_to_settle_apps %}<span class="ed-pill tone-mint ed-pill-live">Receipt needed</span>{% endif %}
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[1100px]">
+                <thead>
+                    <tr>
+                        <th>Partner</th>
+                        <th>Student</th>
+                        <th>Campus &amp; programme</th>
+                        <th>Executive approved</th>
+                        <th class="text-right">Payout</th>
+                        <th class="text-right">Settle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in ready_to_settle_apps %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="partner-chip" style="color:#0EA67F;background:var(--mint-soft)">{{ app.referred_by.user.username|default:"DR"|slice:":2" }}</span>
+                                <div class="min-w-0">
+                                    <span class="block ed-strong">{{ app.referred_by.user.username|default:"Direct" }}</span>
+                                    <span class="block text-xs ed-muted">{{ app.referred_by.user.email|default:"—" }}{% if app.referred_by.phone %} &middot; {{ app.referred_by.phone }}{% endif %}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="block font-semibold">{{ app.student.name }}</span>
+                            <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
+                        </td>
+                        <td>
+                            <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ app.college.name }}</span>
+                            <span class="block text-xs ed-muted mt-1.5">{{ app.course.name }}</span>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            <span class="block text-sm font-semibold">{{ app.incentive_executive_reviewed_at|date:"j M Y" }}</span>
+                            <span class="block text-xs ed-muted">{{ app.incentive_executive_reviewed_at|time:"g:i A" }}</span>
+                        </td>
+                        <td class="text-right"><span class="ed-pill tone-mint no-dot font-display" style="font-size:14px">₹{{ app.incentive_amount|floatformat:"0" }}</span></td>
+                        <td class="text-right">
+                            <form method="post" action="{% url 'finance_incentive_settle' app.id %}" enctype="multipart/form-data" class="js-incentive-settle-form inline">
+                                {% csrf_token %}
+                                <input type="file" name="receipt" class="js-incentive-receipt-field hidden" tabindex="-1" aria-hidden="true">
+                                <button type="button" class="ed-btn ed-btn-primary ed-btn-sm"
+                                    data-student="{{ app.student.name }}" data-cre="{{ app.referred_by.user.username|default:'Direct' }}" data-amount="{{ app.incentive_amount|floatformat:'0' }}"
+                                    onclick="openIncentiveSettleModal(this, this.dataset.student, this.dataset.cre, this.dataset.amount)">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Upload receipt
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="ed-empty tone-mint">
+                                <div class="ed-empty-art"><i data-lucide="wallet" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No payouts waiting</p>
+                                <p class="text-sm ed-muted mt-1">Executive-approved claims appear here until you settle them.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ===== History ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div class="flex items-center gap-3">
+                <span class="ed-icon-tile tone-iris" style="width:40px;height:40px;border-radius:13px"><i data-lucide="history" class="w-5 h-5"></i></span>
+                <div>
+                    <h2 class="ed-section-title">Closed claims</h2>
+                    <p class="ed-section-sub">The 50 most recent settled or declined incentives.</p>
+                </div>
+            </div>
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[900px]">
+                <thead>
+                    <tr>
+                        <th>Partner</th>
+                        <th>Student</th>
+                        <th>Finance review</th>
+                        <th>Executive sign-off</th>
+                        <th class="text-right">Outcome</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in reviewed_incentive_apps %}
+                    <tr>
+                        <td class="ed-strong">{{ app.referred_by.user.username|default:"Direct" }}</td>
+                        <td class="text-sm">{{ app.student.name }}</td>
+                        <td>
+                            <span class="block text-sm">{% if app.incentive_reviewed_by %}{{ app.incentive_reviewed_by.get_full_name|default:app.incentive_reviewed_by.username }}{% else %}—{% endif %}</span>
+                            <span class="block text-xs ed-muted">{{ app.incentive_reviewed_at|date:"j M Y" }}</span>
+                        </td>
+                        <td>
+                            {% if app.incentive_executive_reviewed_by %}
+                            <span class="block text-sm">{{ app.incentive_executive_reviewed_by.get_full_name|default:app.incentive_executive_reviewed_by.username }}</span>
+                            <span class="block text-xs ed-muted">{{ app.incentive_executive_reviewed_at|date:"j M Y" }}</span>
+                            {% else %}<span class="ed-muted">—</span>{% endif %}
+                        </td>
+                        <td class="text-right">
+                            {% if app.incentive_status == 'Settled' %}
+                            <div class="inline-flex flex-col items-end gap-1.5">
+                                <span class="ed-pill tone-iris">Settled{% if app.incentive_amount %} &middot; ₹{{ app.incentive_amount|floatformat:"0" }}{% endif %}</span>
+                                {% if app.incentive_receipt %}
+                                <a href="{{ app.incentive_receipt.url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-4">
+                                    <i data-lucide="file-text" class="w-3 h-3"></i> Receipt &middot; {{ app.incentive_settled_at|date:"j M Y" }}
+                                </a>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <span class="ed-pill tone-coral">Declined{% if app.incentive_executive_reviewed_by %} by executive{% endif %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-10 text-sm ed-muted">No closed claims yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ===== Approve: Finance sets the partner's payout before submitting ===== -->
+<dialog id="incentive_approve_modal" class="ed-dialog" aria-labelledby="incentive_approve_title" style="max-width:420px">
+    <div id="incentive_approve_modal_content" class="p-6 sm:p-7">
+        <div class="flex items-start justify-between gap-4">
+            <span class="ed-icon-tile tone-mint"><i data-lucide="badge-percent" class="w-5 h-5"></i></span>
+            <button type="button" onclick="closeIncentiveApproveModal()" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <h3 id="incentive_approve_title" class="mt-4 font-display font-bold text-xl">Approve incentive</h3>
+        <p class="mt-2 text-sm ed-sub">For <strong id="incentive_modal_cre" class="text-[color:var(--ink)]"></strong>, who referred <strong id="incentive_modal_student" class="text-[color:var(--ink)]"></strong>.</p>
+        <label for="incentive_amount_input" class="ed-label mt-6">Payout to the partner</label>
+        <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold ed-muted pointer-events-none">₹</span>
+            <input type="number" id="incentive_amount_input" min="0.01" step="0.01" placeholder="0.00" class="ed-input font-display font-bold" style="padding-left:2.2rem;font-size:1.2rem">
+        </div>
+        <p id="incentive_amount_error" class="hidden ed-error mt-2">Enter an amount greater than 0.</p>
+        <div class="mt-7 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeIncentiveApproveModal()" class="ed-btn ed-btn-ghost">Cancel</button>
+            <button type="button" onclick="confirmIncentiveApproval()" class="ed-btn ed-btn-mint"><i data-lucide="check" class="w-4 h-4"></i> Approve &amp; send on</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- ===== Settle: the chosen file is copied into the row's own form, which posts to finance_incentive_settle ===== -->
+<dialog id="incentive_settle_modal" class="ed-dialog" aria-labelledby="incentive_settle_title" style="max-width:440px">
+    <div id="incentive_settle_modal_content" class="p-6 sm:p-7">
+        <div class="flex items-start justify-between gap-4">
+            <span class="ed-icon-tile tone-iris"><i data-lucide="receipt" class="w-5 h-5"></i></span>
+            <button type="button" onclick="closeIncentiveSettleModal()" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <h3 id="incentive_settle_title" class="mt-4 font-display font-bold text-xl">Settle this payout</h3>
+        <p class="mt-2 text-sm ed-sub">
+            <strong id="incentive_settle_modal_cre" class="text-[color:var(--ink)]"></strong>'s
+            ₹<strong id="incentive_settle_modal_amount" class="text-[color:var(--ink)]"></strong> incentive
+            for referring <strong id="incentive_settle_modal_student" class="text-[color:var(--ink)]"></strong>.
+        </p>
+        <label for="incentive_receipt_input" class="ed-label mt-6">Payment receipt or bill</label>
+        <label for="incentive_receipt_input" class="block rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors hover:bg-[#F7F5FF]" style="border-color:var(--line-2)">
+            <i data-lucide="upload-cloud" class="w-7 h-7 mx-auto text-primary"></i>
+            <span id="incentive_receipt_name" class="block mt-2 text-sm font-semibold">Choose an image or PDF</span>
+            <span class="block text-xs ed-muted mt-1">This proves the partner has been paid and closes the claim for everyone.</span>
+        </label>
+        <input type="file" id="incentive_receipt_input" accept="image/*,.pdf" class="sr-only">
+        <p id="incentive_receipt_error" class="hidden ed-error mt-2">Attach the receipt before confirming.</p>
+        <div class="mt-7 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeIncentiveSettleModal()" class="ed-btn ed-btn-ghost">Cancel</button>
+            <button type="button" onclick="confirmIncentiveSettlement()" class="ed-btn ed-btn-primary"><i data-lucide="check-check" class="w-4 h-4"></i> Mark as settled</button>
+        </div>
+    </div>
+</dialog>
+
+<script>
+    (function () {
+        function openDialog(d) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+        function closeDialog(d) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); }
+
+        /* ---- Settle ---- */
+        var settleModal = document.getElementById('incentive_settle_modal');
+        var receiptInput = document.getElementById('incentive_receipt_input');
+        var receiptError = document.getElementById('incentive_receipt_error');
+        var receiptName = document.getElementById('incentive_receipt_name');
+        var activeSettleForm = null;
+
+        receiptInput.addEventListener('change', function () {
+            receiptName.textContent = receiptInput.files && receiptInput.files.length ? receiptInput.files[0].name : 'Choose an image or PDF';
+            if (receiptInput.files && receiptInput.files.length) receiptError.classList.add('hidden');
+        });
+
+        window.openIncentiveSettleModal = function (button, studentName, creName, amount) {
+            activeSettleForm = button.closest('form');
+            document.getElementById('incentive_settle_modal_cre').textContent = creName;
+            document.getElementById('incentive_settle_modal_student').textContent = studentName;
+            document.getElementById('incentive_settle_modal_amount').textContent = amount;
+            receiptInput.value = '';
+            receiptName.textContent = 'Choose an image or PDF';
+            receiptError.classList.add('hidden');
+            openDialog(settleModal);
+        };
+        window.closeIncentiveSettleModal = function () { closeDialog(settleModal); activeSettleForm = null; };
+        window.confirmIncentiveSettlement = function () {
+            if (!receiptInput.files || receiptInput.files.length === 0) { receiptError.classList.remove('hidden'); return; }
+            if (activeSettleForm) {
+                activeSettleForm.querySelector('.js-incentive-receipt-field').files = receiptInput.files;
+                activeSettleForm.submit();
+            }
+        };
+
+        /* ---- Approve ---- */
+        var approveModal = document.getElementById('incentive_approve_modal');
+        var amountInput = document.getElementById('incentive_amount_input');
+        var amountError = document.getElementById('incentive_amount_error');
+        var activeForm = null;
+
+        window.openIncentiveApproveModal = function (button, studentName, creName) {
+            activeForm = button.closest('form');
+            document.getElementById('incentive_modal_cre').textContent = creName;
+            document.getElementById('incentive_modal_student').textContent = studentName;
+            amountInput.value = '';
+            amountError.classList.add('hidden');
+            openDialog(approveModal);
+            setTimeout(function () { amountInput.focus(); }, 30);
+        };
+        window.closeIncentiveApproveModal = function () { closeDialog(approveModal); activeForm = null; };
+        window.confirmIncentiveApproval = function () {
+            var amount = parseFloat(amountInput.value);
+            if (!amountInput.value || isNaN(amount) || amount <= 0) { amountError.classList.remove('hidden'); amountInput.focus(); return; }
+            if (activeForm) {
+                activeForm.querySelector('.js-incentive-amount-field').value = amountInput.value;
+                activeForm.submit();
+            }
+        };
+        amountInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); window.confirmIncentiveApproval(); }
+        });
+
+        [approveModal, settleModal].forEach(function (d) {
+            d.addEventListener('click', function (e) { if (e.target === d) closeDialog(d); });
+        });
+    })();
+</script>
+{% endblock %}

@@ -31,7 +31,13 @@ if not SECRET_KEY:
     raise ValueError("SECRET_KEY is missing from environment configuration")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+# Was hardcoded to False, which silently ignored .env's DEBUG=True for
+# local dev - and with DEBUG off, `manage.py runserver` stops auto-serving
+# static files (admin CSS/JS included), so admin pages render unstyled and
+# the DateField calendar-picker widget's JS never loads (you just get a
+# bare text box). Read from the environment instead; defaults to False
+# (safe for production) when DEBUG isn't set at all.
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
 # Fix proxy + HTTPS issues
@@ -39,10 +45,13 @@ USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # CSRF Fix
-CSRF_TRUSTED_ORIGINS = os.getenv(
-    'CSRF_TRUSTED_ORIGINS',
-    ''
-).split(',')
+# Filter out blanks so an unset/empty CSRF_TRUSTED_ORIGINS produces []
+# rather than [''] - Django 4.0+'s system check (4_0.E001) rejects any
+# entry that doesn't start with http:// or https://, and an empty string
+# fails that and stops the server from starting at all.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()
+]
 
 # Cookies (important for login/admin)
 CSRF_COOKIE_SECURE = True
@@ -143,7 +152,15 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# P1 fix: this was 'UTC', so every displayed timestamp (application
+# submission date/time on the downloaded PDF, dashboards, etc.) was shown
+# 5h30m behind the actual local time for every college and applicant, all of
+# whom are in India (bug report: downloaded form showed an "incorrect
+# submission time" - e.g. an application actually submitted in the early
+# afternoon IST showed as 08:28 AM). USE_TZ stays True, so datetimes are
+# still stored in UTC internally and converted for display using this
+# timezone - no stored data changes, only what's shown.
+TIME_ZONE = 'Asia/Kolkata'
 
 USE_I18N = True
 
@@ -217,9 +234,20 @@ AWS_S3_OBJECT_PARAMETERS = {
 }
 AWS_S3_USE_SSL = True
 AWS_S3_VERIFY = True
+
+# Only use S3 when real credentials are actually configured (e.g. in
+# production's .env). Without this guard, a local dev checkout with no
+# AWS_* values in .env still has STORAGES pointed at S3Boto3Storage, and
+# boto3 blows up with "Required parameter name not set" (bucket name is
+# None) the moment any template touches an existing file field's `.url`
+# - e.g. Finance dashboard rendering a payment screenshot. Falls back to
+# plain local filesystem storage (serving from MEDIA_ROOT) when any of
+# the three AWS settings is missing.
+USE_S3_STORAGE = bool(AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY and AWS_STORAGE_BUCKET_NAME)
+
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage" if USE_S3_STORAGE else "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
@@ -227,7 +255,11 @@ STORAGES = {
 }
 
 # Media Files
-# No hardcoded MEDIA_URL prefix - let django-storages generate authenticated S3 URLs
-# MEDIA_ROOT is not used by S3 storage but kept for reference
 MEDIA_ROOT = BASE_DIR / 'media'
-MEDIA_URL = f"https://{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com/"
+if USE_S3_STORAGE:
+    # No hardcoded MEDIA_URL prefix - let django-storages generate authenticated S3 URLs
+    MEDIA_URL = f"https://{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com/"
+else:
+    # Served locally from MEDIA_ROOT via ams_project/urls.py's static()
+    # helper when DEBUG=True.
+    MEDIA_URL = '/media/'
