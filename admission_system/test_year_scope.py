@@ -212,6 +212,7 @@ class EveryFilteredPageTests(YearScopeTestCase):
             'AdminExportCSVView': (self.boss, 'admin_export_csv', ()),
             'FinanceDashboardView': (self.finance, 'finance_dashboard', ()),
             'FinanceIncentiveDashboardView': (self.finance, 'finance_incentive_dashboard', ()),
+            'FinanceIncentiveStageView': (self.finance, 'finance_incentive_stage', ('new',)),
             'CampusManagerDashboardView': (self.manager, 'campus_manager_dashboard', ()),
             'CampusManagerExportCSVView': (self.manager, 'campus_manager_export_csv', ()),
             'CampusManagerCourseStudentListView': (self.manager, 'campus_manager_course_student_list', (course,)),
@@ -269,3 +270,100 @@ class DeletedReviewerTests(YearScopeTestCase):
         self.get(self.finance, 'finance_incentive_dashboard', self.this_year)
         self.get(self.executive, 'executive_incentive_cre_detail', self.this_year, self.cre.pk)
         self.get(self.executive, 'executive_dashboard', self.this_year)
+
+
+class FinanceIncentiveDrillDownTests(YearScopeTestCase):
+    """The Finance incentives dashboard must lead to full lists and to each claim."""
+
+    def setUp(self):
+        super().setUp()
+        self.claims = {
+            status: self.referred(self.this_year, f'Stage{status.replace(" ", "")}', incentive=status)
+            for status in ('Pending', 'Finance Approved', 'Approved', 'Settled', 'Rejected')
+        }
+
+    def test_dashboard_tiles_and_names_link_to_the_new_pages(self):
+        body = self.get(self.finance, 'finance_incentive_dashboard', self.this_year).content.decode()
+        for slug in ('new', 'with-executive', 'ready-to-pay', 'settled'):
+            self.assertIn(reverse('finance_incentive_stage', args=[slug]), body)
+        for app in self.claims.values():
+            self.assertIn(reverse('finance_incentive_detail', args=[app.pk]), body)
+
+    def test_each_stage_lists_only_its_claims_for_the_selected_year(self):
+        pages = {'new': 'Pending', 'with-executive': 'Finance Approved', 'ready-to-pay': 'Approved',
+                 'settled': 'Settled', 'declined': 'Rejected'}
+        for slug, status in pages.items():
+            with self.subTest(stage=slug):
+                response = self.get(self.finance, 'finance_incentive_stage', self.this_year, slug)
+                self.assert_only(response, [self.claims[status]],
+                                 [a for s, a in self.claims.items() if s != status] + [self.old], slug)
+
+    def test_stage_list_is_not_capped_and_can_be_searched(self):
+        for i in range(55):
+            self.referred(self.this_year, f'Bulk{i:02d}', incentive='Settled')
+        response = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled')
+        self.assertEqual(len(response.context['apps']), 56)
+        response = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', q='Bulk07')
+        self.assertEqual([a.student.name for a in response.context['apps']], ['Bulk07 Student'])
+        response = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', college=self.other_college.pk)
+        self.assertEqual(len(response.context['apps']), 0)
+
+    def test_bad_stage_or_college_is_a_404_not_a_crash(self):
+        self.client.force_login(self.finance)
+        self.assertEqual(self.client.get(reverse('finance_incentive_stage', args=['nope'])).status_code, 404)
+        url = reverse('finance_incentive_stage', args=['new'])
+        for bad in ('abc', '99999999', '9' * 40):
+            self.assertEqual(self.client.get(url, {'college': bad}).status_code, 404, bad)
+
+    def test_claim_page_shows_the_whole_record_for_every_stage(self):
+        for status, app in self.claims.items():
+            with self.subTest(status=status):
+                body = self.get(self.finance, 'finance_incentive_detail', self.this_year, app.pk).content.decode()
+                self.assertIn(app.student.name, body)
+                self.assertIn(app.student.email, body)
+                self.assertIn('partner', body)  # the referring partner's username
+                self.assertIn(self.this_year.name, body)  # admitted into
+                self.assertNotIn('academic-year-dropdown', body)
+
+    def test_claim_page_timeline_matches_the_stage(self):
+        def steps(status):
+            response = self.get(self.finance, 'finance_incentive_detail', self.this_year, self.claims[status].pk)
+            return [(s['label'], s['done']) for s in response.context['timeline']]
+        self.assertIn(('Finance review', False), steps('Pending'))
+        self.assertIn(('Approved by Finance', True), steps('Finance Approved'))
+        self.assertIn(('Executive sign-off', False), steps('Finance Approved'))
+        self.assertIn(('Paid and settled', False), steps('Approved'))
+        self.assertIn(('Paid and settled', True), steps('Settled'))
+        self.assertIn(('Declined by Finance', True), steps('Rejected'))
+
+        exec_rejected = self.referred(self.this_year, 'ExecNo', incentive='Finance Approved')
+        Application.objects.filter(pk=exec_rejected.pk).update(
+            incentive_status='Rejected', incentive_executive_reviewed_at=timezone.now())
+        response = self.get(self.finance, 'finance_incentive_detail', self.this_year, exec_rejected.pk)
+        self.assertIn('Declined by the executive', [s['label'] for s in response.context['timeline']])
+
+    def test_claim_page_survives_deleted_users_and_a_direct_application(self):
+        app = self.claims['Settled']
+        Application.objects.filter(pk=app.pk).update(
+            incentive_reviewed_by=None, incentive_executive_reviewed_by=None, incentive_settled_by=None,
+            referred_by=None)
+        self.get(self.finance, 'finance_incentive_detail', self.this_year, app.pk)
+
+    def test_an_application_without_a_claim_is_a_404(self):
+        plain = self.referred(self.this_year, 'NoClaim')
+        self.client.force_login(self.finance)
+        self.assertEqual(self.client.get(reverse('finance_incentive_detail', args=[plain.pk])).status_code, 404)
+
+    def test_only_finance_and_admins_can_open_these_pages(self):
+        app = self.claims['Pending']
+        urls = [reverse('finance_incentive_detail', args=[app.pk]), reverse('finance_incentive_stage', args=['new'])]
+        self.client.logout()
+        for url in urls:
+            self.assertNotEqual(self.client.get(url).status_code, 200, url)
+        for user in (self.manager, self.cre.user, self.executive):
+            self.client.force_login(user)
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 403, f'{user.username} {url}')
+        self.client.force_login(self.boss)
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 200, url)

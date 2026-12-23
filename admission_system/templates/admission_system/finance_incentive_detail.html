@@ -1,0 +1,156 @@
+{% extends 'admission_system/base.html' %}
+
+{% block title %}{{ student.name }} &middot; Incentive claim &middot; Edmender Finance Desk{% endblock %}
+
+{% block extra_css %}
+<style>
+    .tl { list-style: none; margin: 0; padding: 0; position: relative; }
+    .tl li { position: relative; padding: 0 0 22px 44px; }
+    .tl li:last-child { padding-bottom: 0; }
+    .tl li::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--line-2); }
+    .tl li:last-child::before { display: none; }
+    .tl .dot { position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--tone-soft, #F1EEFF); color: var(--tone, var(--iris)); }
+    .tl li.todo .dot { background: #fff; border: 2px dashed var(--line-2); color: var(--muted, #8A86A6); }
+    .tl li.current .dot { border-style: solid; border-color: var(--tone, var(--iris)); }
+    .facts { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 18px 24px; }
+    @media (min-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .facts dt { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted, #8A86A6); }
+    .facts dd { margin: 4px 0 0; font-weight: 600; word-break: break-word; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ed-stack">
+    <!-- ===== Head ===== -->
+    <section class="ed-head reveal" style="background:linear-gradient(120deg,#fff 50%,#FFF6D6)">
+        <svg class="ed-head-art" viewBox="0 0 340 340" aria-hidden="true">
+            <circle cx="215" cy="150" r="105" fill="#FFF0C2"/>
+            <circle cx="215" cy="150" r="62" fill="#FFC93C"/>
+            <text x="215" y="172" text-anchor="middle" font-size="64" font-weight="800" fill="#1B1640" font-family="Bricolage Grotesque, sans-serif">%</text>
+        </svg>
+        <div class="ed-head-body">
+            <nav class="ed-crumbs" aria-label="Breadcrumb">
+                <a href="{% url 'finance_dashboard' %}">Fee verification</a><span class="sep">/</span>
+                <a href="{% url 'finance_incentive_dashboard' %}">Incentive claims</a><span class="sep">/</span>
+                {% if stage_slug %}<a href="{% url 'finance_incentive_stage' stage_slug %}">{{ stage.label }}</a><span class="sep">/</span>{% endif %}
+                <span class="here">{{ student.name }}</span>
+            </nav>
+            <div class="mt-4 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+                <div>
+                    <span class="ed-eyebrow tone-sun"><i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Incentive claim</span>
+                    <h1 class="ed-title mt-2">{{ student.name }}</h1>
+                    <p class="ed-sub mt-2">Referred by <strong style="color:var(--ink)">{{ app.referred_by.user.username|default:"a direct application" }}</strong> &middot; {{ app.college.name }}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    {% if app.incentive_status == 'Pending' %}<span class="ed-pill tone-sun ed-pill-live">Waiting for your review</span>
+                    {% elif app.incentive_status == 'Finance Approved' %}<span class="ed-pill tone-sky">With the executive</span>
+                    {% elif app.incentive_status == 'Approved' %}<span class="ed-pill tone-mint ed-pill-live">Ready to pay</span>
+                    {% elif app.incentive_status == 'Settled' %}<span class="ed-pill tone-iris">Settled</span>
+                    {% else %}<span class="ed-pill tone-coral">Declined</span>{% endif %}
+                    <a href="{% if stage_slug %}{% url 'finance_incentive_stage' stage_slug %}{% else %}{% url 'finance_incentive_dashboard' %}{% endif %}" class="ed-btn ed-btn-ghost ed-btn-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back to the list</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 space-y-6">
+            <!-- ===== Payout ===== -->
+            <section class="ed-card p-6 sm:p-7 reveal">
+                <h2 class="ed-section-title">Payout</h2>
+                <dl class="facts mt-5">
+                    <div><dt>Amount</dt><dd class="font-display" style="font-size:1.6rem;line-height:1.2">{% if app.incentive_amount %}₹{{ app.incentive_amount|floatformat:"0" }}{% else %}<span class="ed-muted" style="font-size:1rem">Not set yet</span>{% endif %}</dd></div>
+                    <div><dt>Stage</dt><dd>{{ app.get_incentive_status_display }}</dd></div>
+                    <div><dt>Claimed on</dt><dd>{{ app.incentive_applied_at|date:"j M Y, g:i A"|default:"—" }}</dd></div>
+                    {% if app.incentive_status == 'Settled' %}
+                    <div><dt>Settled on</dt><dd>{{ app.incentive_settled_at|date:"j M Y, g:i A"|default:"—" }}</dd></div>
+                    <div class="sm:col-span-2"><dt>Payment receipt</dt><dd>
+                        {% if app.incentive_receipt %}
+                        <a href="{{ app.incentive_receipt.url }}" target="_blank" rel="noopener" class="ed-btn ed-btn-soft ed-btn-sm"><i data-lucide="file-text" class="w-4 h-4"></i> Open the receipt</a>
+                        {% else %}<span class="ed-muted">No receipt on file</span>{% endif %}
+                    </dd></div>
+                    {% endif %}
+                </dl>
+                {% if app.incentive_status == 'Pending' or app.incentive_status == 'Approved' %}
+                <p class="mt-6 text-sm ed-muted">
+                    {% if app.incentive_status == 'Pending' %}To approve this claim or decline it, use the buttons on the{% else %}To upload the receipt and settle it, use the{% endif %}
+                    <a href="{% url 'finance_incentive_dashboard' %}{% if app.college_id %}?college={{ app.college_id }}{% endif %}" class="font-semibold text-primary hover:underline underline-offset-4">incentive claims dashboard</a>.
+                </p>
+                {% endif %}
+            </section>
+
+            <!-- ===== Student & admission ===== -->
+            <section class="ed-card p-6 sm:p-7 reveal">
+                <h2 class="ed-section-title">Student &amp; admission</h2>
+                <dl class="facts mt-5">
+                    <div><dt>Student</dt><dd>{{ student.name }}</dd></div>
+                    <div><dt>Phone</dt><dd>{{ student.phone|default:"—" }}</dd></div>
+                    <div><dt>Email</dt><dd>{{ student.email|default:"—" }}</dd></div>
+                    <div><dt>Campus</dt><dd>{{ app.college.name }}</dd></div>
+                    <div><dt>Programme</dt><dd>{{ app.course.name }}</dd></div>
+                    {% if app.addon_course %}<div><dt>Add-on</dt><dd>{{ app.addon_course }}</dd></div>{% endif %}
+                    <div><dt>Applied</dt><dd>{{ app.applied_at|date:"j M Y" }}</dd></div>
+                    <div><dt>Admitted into</dt><dd>{% if app.admission_year %}{{ app.admission_year.name }}{% else %}<span class="ed-muted">Not recorded</span>{% endif %}</dd></div>
+                    <div><dt>Admitted by</dt><dd>{% if app.closed_by %}{{ app.closed_by.get_full_name|default:app.closed_by.username }}{% else %}<span class="ed-muted">—</span>{% endif %}</dd></div>
+                    <div><dt>Admission status</dt><dd>{{ app.status }}</dd></div>
+                </dl>
+            </section>
+
+            <!-- ===== Fee ===== -->
+            <section class="ed-card p-6 sm:p-7 reveal">
+                <h2 class="ed-section-title">Application fee</h2>
+                <dl class="facts mt-5">
+                    <div><dt>Status</dt><dd>
+                        {% if app.payment_status == 'Success' %}<span class="ed-pill tone-mint">Paid</span>
+                        {% elif app.payment_status == 'Pending Verification' %}<span class="ed-pill tone-sun">Being checked</span>
+                        {% else %}<span class="ed-pill tone-ink">{{ app.payment_status }}</span>{% endif %}
+                    </dd></div>
+                    <div><dt>Amount paid</dt><dd>₹{{ app.amount_paid|floatformat:"0" }}</dd></div>
+                    <div class="sm:col-span-2"><dt>Transaction reference</dt><dd>{{ app.transaction_id|default:"—" }}</dd></div>
+                </dl>
+            </section>
+        </div>
+
+        <div class="space-y-6">
+            <!-- ===== Timeline ===== -->
+            <section class="ed-card p-6 sm:p-7 reveal">
+                <h2 class="ed-section-title">Where this claim has been</h2>
+                <ol class="tl mt-6">
+                    {% for step in timeline %}
+                    <li class="tone-{{ step.tone }} {% if not step.done %}todo{% endif %} {% if step.current %}current{% endif %}" {% if step.current %}aria-current="step"{% endif %}>
+                        <span class="dot" aria-hidden="true">
+                            {% if step.failed %}<i data-lucide="x" class="w-4 h-4"></i>
+                            {% elif step.done %}<i data-lucide="check" class="w-4 h-4"></i>
+                            {% else %}<i data-lucide="clock" class="w-4 h-4"></i>{% endif %}
+                        </span>
+                        <p class="font-semibold {% if step.failed %}text-coral{% endif %}">{{ step.label }}</p>
+                        {% if step.when %}<p class="text-xs ed-muted">{{ step.when|date:"j M Y, g:i A" }}{% if step.who %} &middot; {{ step.who }}{% endif %}</p>
+                        {% elif step.who %}<p class="text-xs ed-muted">{{ step.who }}</p>{% endif %}
+                        {% if step.detail %}<p class="text-sm ed-sub mt-1">{{ step.detail }}</p>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <!-- ===== Partner ===== -->
+            <section class="ed-card p-6 sm:p-7 reveal">
+                <h2 class="ed-section-title">The partner</h2>
+                {% if app.referred_by %}
+                <dl class="mt-5 space-y-4">
+                    <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] ed-muted">Username</dt><dd class="font-semibold">{{ app.referred_by.user.username }}</dd></div>
+                    <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] ed-muted">Email</dt><dd class="font-semibold break-words">{{ app.referred_by.user.email|default:"—" }}</dd></div>
+                    <div><dt class="text-[11px] font-bold uppercase tracking-[0.12em] ed-muted">Phone</dt><dd class="font-semibold">{{ app.referred_by.phone|default:"—" }}</dd></div>
+                </dl>
+                <div class="mt-6 grid grid-cols-3 gap-3 text-center">
+                    <div class="rounded-2xl py-3" style="background:var(--iris-soft)"><div class="font-display font-bold text-xl">{{ partner_totals.claims }}</div><div class="text-[11px] ed-muted">Claims</div></div>
+                    <div class="rounded-2xl py-3" style="background:var(--mint-soft)"><div class="font-display font-bold text-xl">{{ partner_totals.settled }}</div><div class="text-[11px] ed-muted">Settled</div></div>
+                    <div class="rounded-2xl py-3" style="background:var(--sun-soft)"><div class="font-display font-bold text-xl">₹{{ partner_totals.paid|default:0|floatformat:"0" }}</div><div class="text-[11px] ed-muted">Paid out</div></div>
+                </div>
+                {% else %}
+                <p class="mt-4 text-sm ed-muted">This was a direct application, with no referring partner.</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

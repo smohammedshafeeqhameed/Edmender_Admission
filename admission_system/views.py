@@ -2,7 +2,7 @@ import os
 import re
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
-from django.db.models import Q, Count, Sum, Min, QuerySet
+from django.db.models import F, Q, Count, Sum, Min, QuerySet
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 from datetime import timedelta
@@ -683,6 +683,190 @@ class FinanceIncentiveSettleView(FinanceRequiredMixin, View):
             messages.success(request, f"Incentive for {application.student.name} marked as settled. The transaction is now complete.")
 
         return redirect('finance_incentive_dashboard')
+
+
+# The four tiles on the Finance incentives dashboard (plus declined claims) each
+# open a full list of that stage. `slug` is the URL part.
+INCENTIVE_STAGES = {
+    'new': {
+        'label': 'New claims', 'statuses': ['Pending'], 'tone': 'sun', 'icon': 'inbox',
+        'blurb': 'Partners have claimed these. Approve with a payout amount, or decline.',
+        'amount_label': 'Claimed', 'when_field': 'incentive_applied_at', 'when_label': 'Claimed',
+        'actionable': True,
+    },
+    'with-executive': {
+        'label': 'With the executive', 'statuses': ['Finance Approved'], 'tone': 'sky', 'icon': 'send',
+        'blurb': 'You approved these. They become payable once the executive signs off.',
+        'amount_label': 'Payout', 'when_field': 'incentive_reviewed_at', 'when_label': 'You approved',
+        'actionable': False,
+    },
+    'ready-to-pay': {
+        'label': 'Ready to pay', 'statuses': ['Approved'], 'tone': 'mint', 'icon': 'wallet',
+        'blurb': 'Signed off by the executive. Pay the partner, then upload the receipt.',
+        'amount_label': 'Payout', 'when_field': 'incentive_executive_reviewed_at', 'when_label': 'Executive approved',
+        'actionable': True,
+    },
+    'settled': {
+        'label': 'Settled', 'statuses': ['Settled'], 'tone': 'iris', 'icon': 'badge-check',
+        'blurb': 'Paid and closed, each with its payment receipt.',
+        'amount_label': 'Paid', 'when_field': 'incentive_settled_at', 'when_label': 'Settled',
+        'actionable': False,
+    },
+    'declined': {
+        'label': 'Declined', 'statuses': ['Rejected'], 'tone': 'coral', 'icon': 'x-circle',
+        'blurb': 'Claims turned down by Finance or by the executive.',
+        'amount_label': 'Amount', 'when_field': 'incentive_reviewed_at', 'when_label': 'Reviewed',
+        'actionable': False,
+    },
+}
+
+
+class FinanceIncentiveStageView(AcademicYearFilterMixin, FinanceRequiredMixin, TemplateView):
+    """
+    Drill-down from a tile on FinanceIncentiveDashboardView: every claim at one
+    stage (no 50-row cap), for the selected Academic Year, filterable by campus
+    and searchable by student, partner, campus or programme. Each row opens the
+    claim's own page (FinanceIncentiveDetailView).
+    """
+    template_name = 'admission_system/finance_incentive_stage.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        slug = kwargs.get('stage')
+        stage = INCENTIVE_STAGES.get(slug)
+        if stage is None:
+            raise Http404("Unknown incentive stage.")
+        college = _college_from_query(self.request)
+        search = (self.request.GET.get('q') or '').strip()[:100]
+
+        in_stage = Application.objects.filter(incentive_status__in=stage['statuses'])
+        apps = self.year_applications().filter(incentive_status__in=stage['statuses'])
+        if college:
+            apps = apps.filter(college=college)
+            in_stage = in_stage.filter(college=college)
+            context['active_college'] = college
+        if search:
+            apps = apps.filter(
+                Q(student__name__icontains=search) | Q(student__email__icontains=search)
+                | Q(referred_by__user__username__icontains=search)
+                | Q(college__name__icontains=search) | Q(course__name__icontains=search)
+            )
+        apps = apps.select_related(
+            'student', 'college', 'course', 'referred_by__user', 'admission_year',
+            'incentive_reviewed_by', 'incentive_executive_reviewed_by', 'incentive_settled_by',
+        ).order_by(F(stage['when_field']).desc(nulls_last=True), '-id')
+
+        context.update({
+            'stage': stage,
+            'stage_slug': slug,
+            'stages': INCENTIVE_STAGES,
+            'apps': apps,
+            'total_amount': apps.aggregate(total=Sum('incentive_amount'))['total'] or 0,
+            'search': search,
+            'all_colleges': College.objects.all().order_by('name'),
+            'other_year_waiting': self.waiting_in_other_years(in_stage) if stage['actionable'] else [],
+            'is_dashboard': True,
+        })
+        return context
+
+
+def _incentive_timeline(app: Application) -> list[dict]:
+    """
+    The claim's journey, oldest first, built only from what was recorded.
+    Each step: label, tone, who, when, a detail line, and `done`/`failed`
+    flags; steps the claim has not reached yet come last with done=False.
+    """
+    def person(user):
+        return (user.get_full_name() or user.username) if user else None
+
+    status = app.incentive_status
+    steps = []
+    if app.eligible_for_incentive_at or app.eligible_for_incentive:
+        steps.append({'label': 'Marked eligible', 'tone': 'iris', 'when': app.eligible_for_incentive_at,
+                      'who': person(app.eligible_for_incentive_by), 'detail': 'Campus Manager confirmed the admission.', 'done': True})
+    steps.append({'label': 'Claim submitted', 'tone': 'sun', 'when': app.incentive_applied_at,
+                  'who': app.referred_by.user.username if app.referred_by_id else None,
+                  'detail': 'The partner asked for their incentive.', 'done': True})
+
+    finance_declined = status == 'Rejected' and not app.incentive_executive_reviewed_at
+    exec_declined = status == 'Rejected' and bool(app.incentive_executive_reviewed_at)
+
+    if finance_declined:
+        steps.append({'label': 'Declined by Finance', 'tone': 'coral', 'when': app.incentive_reviewed_at,
+                      'who': person(app.incentive_reviewed_by), 'detail': 'Closed without reaching the executive.',
+                      'done': True, 'failed': True})
+        return steps
+
+    if status == 'Pending':
+        steps.append({'label': 'Finance review', 'tone': 'sun', 'done': False, 'current': True,
+                      'detail': 'Waiting for a payout amount or a decline.'})
+        steps.append({'label': 'Executive sign-off', 'tone': 'sky', 'done': False})
+        steps.append({'label': 'Paid and settled', 'tone': 'mint', 'done': False})
+        return steps
+
+    steps.append({'label': 'Approved by Finance', 'tone': 'sky', 'when': app.incentive_reviewed_at,
+                  'who': person(app.incentive_reviewed_by),
+                  'detail': f'Payout set to ₹{app.incentive_amount:,.0f}.' if app.incentive_amount else '', 'done': True})
+    if exec_declined:
+        steps.append({'label': 'Declined by the executive', 'tone': 'coral', 'when': app.incentive_executive_reviewed_at,
+                      'who': person(app.incentive_executive_reviewed_by), 'detail': 'Closed on final review.',
+                      'done': True, 'failed': True})
+        return steps
+    if status == 'Finance Approved':
+        steps.append({'label': 'Executive sign-off', 'tone': 'sky', 'done': False, 'current': True,
+                      'detail': 'Waiting for the executive.'})
+        steps.append({'label': 'Paid and settled', 'tone': 'mint', 'done': False})
+        return steps
+
+    steps.append({'label': 'Signed off by the executive', 'tone': 'mint', 'when': app.incentive_executive_reviewed_at,
+                  'who': person(app.incentive_executive_reviewed_by), 'detail': 'Now payable.', 'done': True})
+    if status == 'Approved':
+        steps.append({'label': 'Paid and settled', 'tone': 'mint', 'done': False, 'current': True,
+                      'detail': 'Pay the partner, then upload the receipt.'})
+    else:  # Settled
+        steps.append({'label': 'Paid and settled', 'tone': 'iris', 'when': app.incentive_settled_at,
+                      'who': person(app.incentive_settled_by), 'detail': 'Receipt uploaded.', 'done': True})
+    return steps
+
+
+class FinanceIncentiveDetailView(FinanceRequiredMixin, TemplateView):
+    """
+    The full record of one incentive claim: the student, programme and fee, the
+    referring partner, the payout and its timeline. Read-only; the decisions
+    themselves are still made from the dashboard. It is a single record, so
+    there is no Academic Year dropdown (the admission year is shown instead).
+    """
+    template_name = 'admission_system/finance_incentive_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        app = get_object_or_404(
+            Application.objects.exclude(incentive_status='Not Applied').select_related(
+                'student', 'college', 'course', 'referred_by__user', 'admission_year', 'closed_by',
+                'eligible_for_incentive_by', 'incentive_reviewed_by', 'incentive_executive_reviewed_by',
+                'incentive_settled_by',
+            ),
+            id=kwargs.get('app_id'),
+        )
+        partner_claims = Application.objects.filter(referred_by=app.referred_by).exclude(
+            incentive_status='Not Applied') if app.referred_by_id else Application.objects.none()
+        totals = partner_claims.aggregate(
+            claims=Count('id'),
+            settled=Count('id', filter=Q(incentive_status='Settled')),
+            paid=Sum('incentive_amount', filter=Q(incentive_status='Settled')),
+        )
+        stage_slug = next((slug for slug, s in INCENTIVE_STAGES.items() if app.incentive_status in s['statuses']), None)
+        context.update({
+            'app': app,
+            'student': app.student,
+            'timeline': _incentive_timeline(app),
+            'stage': INCENTIVE_STAGES.get(stage_slug),
+            'stage_slug': stage_slug,
+            'partner_totals': totals,
+            'is_dashboard': True,
+            'hide_academic_year_filter': True,
+        })
+        return context
 
 
 class CampusManagerDashboardView(AcademicYearFilterMixin, CampusManagerRequiredMixin, TemplateView):

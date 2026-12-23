@@ -40,30 +40,34 @@
 
     <!-- ===== Flow ===== -->
     <section class="flow" aria-label="Incentive progress">
-        <div class="flow-step tone-sun reveal">
+        <a href="{% url 'finance_incentive_stage' 'new' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}" class="flow-step block tone-sun reveal" aria-label="See all: New claims">
             <div class="flex items-center justify-between"><span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="inbox" class="w-4 h-4"></i></span>{% if pending_incentive_count > 0 %}<span class="ed-pill tone-sun ed-pill-live" style="font-size:10px">Your turn</span>{% endif %}</div>
             <div class="num mt-4" data-count="{{ pending_incentive_count }}">{{ pending_incentive_count }}</div>
             <p class="text-sm font-semibold mt-1">New claims</p>
             <p class="text-xs ed-muted">Set an amount or decline</p>
-        </div>
-        <div class="flow-step tone-sky reveal" style="--d:.05s">
+            <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">See all <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+        </a>
+        <a href="{% url 'finance_incentive_stage' 'with-executive' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}" class="flow-step block tone-sky reveal" style="--d:.05s" aria-label="See all: With the executive">
             <span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="send" class="w-4 h-4"></i></span>
             <div class="num mt-4" data-count="{{ awaiting_executive_count }}">{{ awaiting_executive_count }}</div>
             <p class="text-sm font-semibold mt-1">With the executive</p>
             <p class="text-xs ed-muted">Waiting for final sign-off</p>
-        </div>
-        <div class="flow-step tone-mint reveal" style="--d:.1s">
+            <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">See all <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+        </a>
+        <a href="{% url 'finance_incentive_stage' 'ready-to-pay' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}" class="flow-step block tone-mint reveal" style="--d:.1s" aria-label="See all: Ready to pay">
             <span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="wallet" class="w-4 h-4"></i></span>
             <div class="num mt-4" data-count="{{ approved_incentive_count }}">{{ approved_incentive_count }}</div>
             <p class="text-sm font-semibold mt-1">Ready to pay</p>
             <p class="text-xs ed-muted">Pay, then upload the receipt</p>
-        </div>
-        <div class="flow-step tone-iris reveal" style="--d:.15s">
+            <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">See all <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+        </a>
+        <a href="{% url 'finance_incentive_stage' 'settled' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}" class="flow-step block tone-iris reveal" style="--d:.15s" aria-label="See all: Settled">
             <span class="ed-icon-tile" style="width:38px;height:38px;border-radius:12px"><i data-lucide="badge-check" class="w-4 h-4"></i></span>
             <div class="num mt-4" data-count="{{ settled_incentive_count }}">{{ settled_incentive_count }}</div>
             <p class="text-sm font-semibold mt-1">Settled</p>
             <p class="text-xs ed-muted"><span data-count="{{ rejected_incentive_count }}">{{ rejected_incentive_count }}</span> declined in total</p>
-        </div>
+            <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">See all <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+        </a>
     </section>
 
     {% include 'admission_system/_other_years_waiting.html' with label='Incentive requests' %}
@@ -115,7 +119,7 @@
                             </div>
                         </td>
                         <td>
-                            <span class="block font-semibold">{{ app.student.name }}</span>
+                            <a href="{% url 'finance_incentive_detail' app.id %}" class="block font-semibold hover:underline underline-offset-4" style="color:var(--ink)">{{ app.student.name }}</a>
                             <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
                         </td>
                         <td>
@@ -183,6 +187,7 @@
                         <th>Campus &amp; programme</th>
                         <th>You approved</th>
                         <th class="text-right">Payout</th>
+                        <th class="text-right"><span class="sr-only">Open</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -198,7 +203,7 @@
                             </div>
                         </td>
                         <td>
-                            <span class="block font-semibold">{{ app.student.name }}</span>
+                            <a href="{% url 'finance_incentive_detail' app.id %}" class="block font-semibold hover:underline underline-offset-4" style="color:var(--ink)">{{ app.student.name }}</a>
                             <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
                         </td>
                         <td>
@@ -210,10 +215,11 @@
                             <span class="block text-xs ed-muted">{{ app.incentive_reviewed_at|time:"g:i A" }}</span>
                         </td>
                         <td class="text-right"><span class="ed-pill tone-sky no-dot font-display" style="font-size:14px">₹{{ app.incentive_amount|floatformat:"0" }}</span></td>
+                        <td class="text-right"><a href="{% url 'finance_incentive_detail' app.id %}" class="ed-btn ed-btn-ghost ed-btn-sm" aria-label="Open the claim for {{ app.student.name }}">View <i data-lucide="arrow-right" class="w-4 h-4"></i></a></td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5">
+                        <td colspan="6">
                             <div class="ed-empty tone-sky">
                                 <div class="ed-empty-art"><i data-lucide="send" class="w-8 h-8"></i></div>
                                 <p class="font-display font-bold text-lg" style="color:var(--ink)">Nothing waiting on the executive</p>
@@ -264,7 +270,7 @@
                             </div>
                         </td>
                         <td>
-                            <span class="block font-semibold">{{ app.student.name }}</span>
+                            <a href="{% url 'finance_incentive_detail' app.id %}" class="block font-semibold hover:underline underline-offset-4" style="color:var(--ink)">{{ app.student.name }}</a>
                             <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
                         </td>
                         <td>
@@ -324,13 +330,14 @@
                         <th>Finance review</th>
                         <th>Executive sign-off</th>
                         <th class="text-right">Outcome</th>
+                        <th class="text-right"><span class="sr-only">Open</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for app in reviewed_incentive_apps %}
                     <tr>
                         <td class="ed-strong">{{ app.referred_by.user.username|default:"Direct" }}</td>
-                        <td class="text-sm">{{ app.student.name }}</td>
+                        <td class="text-sm"><a href="{% url 'finance_incentive_detail' app.id %}" class="font-semibold hover:underline underline-offset-4" style="color:var(--ink)">{{ app.student.name }}</a></td>
                         <td>
                             <span class="block text-sm">{% if app.incentive_reviewed_by %}{{ app.incentive_reviewed_by.get_full_name|default:app.incentive_reviewed_by.username }}{% else %}—{% endif %}</span>
                             <span class="block text-xs ed-muted">{{ app.incentive_reviewed_at|date:"j M Y" }}</span>
@@ -355,10 +362,11 @@
                             <span class="ed-pill tone-coral">Declined{% if app.incentive_executive_reviewed_by %} by executive{% endif %}</span>
                             {% endif %}
                         </td>
+                        <td class="text-right"><a href="{% url 'finance_incentive_detail' app.id %}" class="ed-btn ed-btn-ghost ed-btn-sm" aria-label="Open the claim for {{ app.student.name }}">View <i data-lucide="arrow-right" class="w-4 h-4"></i></a></td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center py-10 text-sm ed-muted">No closed claims yet.</td>
+                        <td colspan="6" class="text-center py-10 text-sm ed-muted">No closed claims yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

@@ -1,0 +1,144 @@
+{% extends 'admission_system/base.html' %}
+
+{% block title %}{{ stage.label }} &middot; Incentive claims &middot; Edmender Finance Desk{% endblock %}
+
+{% block content %}
+<div class="ed-stack">
+    <!-- ===== Head ===== -->
+    <section class="ed-head reveal" style="background:linear-gradient(120deg,#fff 50%,#FFF6D6)">
+        <svg class="ed-head-art" viewBox="0 0 340 340" aria-hidden="true">
+            <circle cx="215" cy="150" r="105" fill="#FFF0C2"/>
+            <circle cx="215" cy="150" r="62" fill="#FFC93C"/>
+            <text x="215" y="172" text-anchor="middle" font-size="64" font-weight="800" fill="#1B1640" font-family="Bricolage Grotesque, sans-serif">%</text>
+        </svg>
+        <div class="ed-head-body">
+            <nav class="ed-crumbs" aria-label="Breadcrumb">
+                <a href="{% url 'finance_dashboard' %}">Fee verification</a><span class="sep">/</span>
+                <a href="{% url 'finance_incentive_dashboard' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}">Incentive claims</a><span class="sep">/</span>
+                <span class="here">{{ stage.label }}</span>
+            </nav>
+            <span class="ed-eyebrow tone-{{ stage.tone }} mt-4"><i data-lucide="{{ stage.icon }}" class="w-3.5 h-3.5"></i> {{ selected_academic_year.name|default:"All years" }}</span>
+            <h1 class="ed-title mt-2">{{ stage.label }}</h1>
+            <p class="ed-sub mt-3 max-w-xl">{{ stage.blurb }}</p>
+        </div>
+    </section>
+
+    <!-- ===== Stage switcher ===== -->
+    <nav class="flex flex-wrap gap-2 reveal" aria-label="Incentive stages">
+        {% for slug, s in stages.items %}
+        <a href="{% url 'finance_incentive_stage' slug %}{% if active_college %}?college={{ active_college.pk }}{% endif %}"
+           class="ed-btn ed-btn-sm {% if slug == stage_slug %}ed-btn-primary{% else %}ed-btn-ghost{% endif %}"
+           {% if slug == stage_slug %}aria-current="page"{% endif %}>
+            <i data-lucide="{{ s.icon }}" class="w-4 h-4"></i> {{ s.label }}
+        </a>
+        {% endfor %}
+    </nav>
+
+    {% include 'admission_system/_other_years_waiting.html' with label=stage.label %}
+
+    <!-- ===== Summary ===== -->
+    <section class="grid grid-cols-2 gap-4">
+        <div class="ed-card ed-stat tone-{{ stage.tone }} reveal">
+            <span class="ed-icon-tile"><i data-lucide="{{ stage.icon }}" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5">{{ apps|length }}</div>
+            <p class="ed-stat-label mt-2">Claims{% if search or active_college %} matching{% endif %}</p>
+        </div>
+        <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s">
+            <span class="ed-icon-tile"><i data-lucide="indian-rupee" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5">₹{{ total_amount|floatformat:"0" }}</div>
+            <p class="ed-stat-label mt-2">{{ stage.amount_label }} in total</p>
+        </div>
+    </section>
+
+    <!-- ===== List ===== -->
+    <section class="ed-card overflow-hidden reveal">
+        <div class="ed-card-head">
+            <div>
+                <h2 class="ed-section-title">{{ stage.label }}</h2>
+                <p class="ed-section-sub">Open a claim to see the student, the partner and its full history.</p>
+            </div>
+            <form method="get" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <label for="stage-q" class="sr-only">Search claims</label>
+                <input type="search" id="stage-q" name="q" value="{{ search }}" maxlength="100" placeholder="Search student, partner or programme" class="ed-input ed-input-sm" style="min-width:240px">
+                <label for="stage-college" class="sr-only">Campus</label>
+                <select id="stage-college" name="college" onchange="this.form.submit()" class="ed-input ed-input-sm" style="min-width:180px">
+                    <option value="">All campuses</option>
+                    {% for college in all_colleges %}
+                    <option value="{{ college.id }}" {% if active_college.id == college.id %}selected{% endif %}>{{ college.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="ed-btn ed-btn-soft ed-btn-sm"><i data-lucide="search" class="w-4 h-4"></i> Search</button>
+                {% if search or active_college %}
+                <a href="{% url 'finance_incentive_stage' stage_slug %}" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Clear filters" aria-label="Clear filters"><i data-lucide="filter-x" class="w-4 h-4"></i></a>
+                {% endif %}
+            </form>
+        </div>
+        <div class="ed-table-wrap">
+            <table class="ed-table min-w-[960px]">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Partner</th>
+                        <th>Campus &amp; programme</th>
+                        <th>{{ stage.when_label }}</th>
+                        <th class="text-right">{{ stage.amount_label }}</th>
+                        <th class="text-right"><span class="sr-only">Open</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in apps %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'finance_incentive_detail' app.id %}" class="block font-semibold hover:underline underline-offset-4" style="color:var(--ink)">{{ app.student.name }}</a>
+                            <span class="block text-xs ed-muted">{{ app.student.email }} &middot; {{ app.student.phone }}</span>
+                        </td>
+                        <td>
+                            <span class="block ed-strong">{{ app.referred_by.user.username|default:"Direct" }}</span>
+                            <span class="block text-xs ed-muted">{{ app.referred_by.user.email|default:"—" }}</span>
+                        </td>
+                        <td>
+                            <span class="ed-pill tone-iris no-dot" style="font-size:11px">{{ app.college.name }}</span>
+                            <span class="block text-xs ed-muted mt-1.5">{{ app.course.name }}{% if app.admission_year %} &middot; {{ app.admission_year.name }}{% endif %}</span>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            {% if stage_slug == 'new' %}{% with when=app.incentive_applied_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}
+                            {% elif stage_slug == 'with-executive' %}{% with when=app.incentive_reviewed_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}
+                            {% elif stage_slug == 'ready-to-pay' %}{% with when=app.incentive_executive_reviewed_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}
+                            {% elif stage_slug == 'settled' %}{% with when=app.incentive_settled_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}
+                            {% else %}{% with when=app.incentive_reviewed_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}{% endif %}
+                        </td>
+                        <td class="text-right">
+                            {% if app.incentive_amount %}<span class="ed-pill tone-{{ stage.tone }} no-dot font-display" style="font-size:14px">₹{{ app.incentive_amount|floatformat:"0" }}</span>
+                            {% else %}<span class="ed-muted">Not set</span>{% endif %}
+                        </td>
+                        <td class="text-right">
+                            <a href="{% url 'finance_incentive_detail' app.id %}" class="ed-btn ed-btn-ghost ed-btn-sm" aria-label="Open the claim for {{ app.student.name }}">
+                                View <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="ed-empty tone-{{ stage.tone }}">
+                                <div class="ed-empty-art"><i data-lucide="{{ stage.icon }}" class="w-8 h-8"></i></div>
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">Nothing here{% if search or active_college %} for this search{% endif %}</p>
+                                <p class="text-sm ed-muted mt-1">{% if selected_academic_year %}No {{ stage.label|lower }} in {{ selected_academic_year.name }}.{% else %}No claims at this stage yet.{% endif %}</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if stage.actionable %}
+    <p class="text-sm ed-muted reveal">
+        {% if stage_slug == 'new' %}To approve or decline a claim, use the buttons on the
+        {% else %}To upload a receipt and settle, use the{% endif %}
+        <a href="{% url 'finance_incentive_dashboard' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}" class="font-semibold text-primary hover:underline underline-offset-4">incentive claims dashboard</a>.
+    </p>
+    {% endif %}
+</div>
+{% endblock %}
