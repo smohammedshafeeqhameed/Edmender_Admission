@@ -224,7 +224,10 @@ AWS_S3_ENDPOINT_URL = "https://s3.ap-south-1.amazonaws.com"
 AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID')
 AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
 AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME')
-AWS_S3_REGION_NAME = "ap-south-1"
+AWS_S3_REGION_NAME = os.getenv(
+    "AWS_S3_REGION_NAME",
+    "ap-south-1"
+)
 AWS_S3_CUSTOM_DOMAIN = None
 AWS_S3_FILE_OVERWRITE = True
 AWS_DEFAULT_ACL = None
@@ -245,7 +248,9 @@ AWS_S3_VERIFY = True
 # - e.g. Finance dashboard rendering a payment screenshot. Falls back to
 # plain local filesystem storage (serving from MEDIA_ROOT) when any of
 # the three AWS settings is missing.
-USE_S3_STORAGE = bool(AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY and AWS_STORAGE_BUCKET_NAME)
+# EC2 uses its IAM instance role for AWS credentials.
+# Static AWS access keys are not required.
+USE_S3_STORAGE = bool(AWS_STORAGE_BUCKET_NAME)
 
 STORAGES = {
     "default": {
