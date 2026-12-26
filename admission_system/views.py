@@ -27,7 +27,9 @@ from django.utils.text import slugify
 from django.http import JsonResponse
 from .models import AddonCourse, CampusManagerProfile, FinanceProfile, ExecutiveProfile
 import logging
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
+from django.core.paginator import Paginator
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.template.loader import get_template
 from .utils import is_username_taken, suggest_unique_username
 
@@ -474,6 +476,52 @@ def download_student_photo(request, app_id):
         messages.error(request, f"Error generating download link: {e}")
         return redirect('admin_student_detail', app_id=app_id)
 
+# Rows per page on the Finance work lists, and rows shown in a dashboard section
+# before it points to the full list.
+FINANCE_PAGE_SIZE = 25
+FINANCE_PREVIEW_ROWS = 10
+# amount_paid / incentive_amount are DecimalField(max_digits=10, decimal_places=2).
+MAX_MONEY = Decimal('100000000')
+RECEIPT_EXTENSIONS = ('.pdf', '.png', '.jpg', '.jpeg', '.webp')
+MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+
+
+def _money(raw) -> Decimal | None:
+    """`raw` (text typed by Finance) as a Decimal that fits the column, else None."""
+    try:
+        amount = Decimal(str(raw or '').strip())
+    except InvalidOperation:
+        return None
+    if not amount.is_finite() or not 0 <= amount < MAX_MONEY:
+        return None
+    return amount.quantize(Decimal('0.01'))
+
+
+def _back_to(request, fallback: str):
+    """
+    Redirect to the page the form was submitted from (its `next` field), so a
+    decision made on page 3 of a filtered list does not throw Finance back to
+    the top of the dashboard. Only same-site addresses are followed.
+    """
+    target = request.POST.get('next', '')
+    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(target)
+    return redirect(fallback)
+
+
+def _query_without(request, *drop) -> str:
+    """The request's query string minus `drop` (e.g. 'page'), ready to put before `&page=N` in a link."""
+    params = request.GET.copy()
+    for key in drop:
+        params.pop(key, None)
+    return params.urlencode()
+
+
+def _page_of(request, rows, name='page', size=FINANCE_PAGE_SIZE):
+    """The requested page of `rows`; a missing, bad or too-large page number gives the nearest real page."""
+    return Paginator(rows, size).get_page(request.GET.get(name))
+
+
 class FinanceRequiredMixin(UserPassesTestMixin):
     def test_func(self):
         return self.request.user.is_superuser or hasattr(self.request.user, 'finance_profile')
@@ -489,19 +537,26 @@ def _college_from_query(request) -> College | None:
 
 
 class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, TemplateView):
+    """
+    Fee verification. The stat cards and the campus cards always describe the
+    whole selected Academic Year; the queue below them can be narrowed by campus
+    or searched, and is paged so that a year with hundreds of payments to check
+    stays quick to read and to work through.
+    """
     template_name = 'admission_system/finance_dashboard.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         college = _college_from_query(self.request)
+        search = (self.request.GET.get('q') or '').strip()[:100]
         ay_q = self.academic_year_q()
 
         # Use a base queryset with select_related to avoid additional student/college/course lookups
         base_apps = self.year_applications().select_related('student', 'college', 'course')
         unverified = Application.objects.filter(payment_status='Pending Verification')
 
-        # Pending verifications - prioritize these
-        pending_apps = base_apps.filter(payment_status='Pending Verification')
+        # Pending verifications - oldest first, so the longest wait is looked at first
+        pending_apps = base_apps.filter(payment_status='Pending Verification').order_by('applied_at', 'id')
 
         # History - limit to last 50 for performance
         history_apps = base_apps.exclude(payment_status__in=['Pending', 'Pending Verification']).order_by('-applied_at')
@@ -511,6 +566,14 @@ class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, Templa
             history_apps = history_apps.filter(college=college)
             unverified = unverified.filter(college=college)
             context['active_college'] = college
+        # What the year holds for the chosen campus, before a search narrows the list.
+        pending_total = pending_apps.count()
+        if search:
+            pending_apps = pending_apps.filter(
+                Q(student__name__icontains=search) | Q(student__email__icontains=search)
+                | Q(student__phone__icontains=search) | Q(transaction_id__icontains=search)
+                | Q(course__name__icontains=search)
+            )
 
         # Global Stats - Single aggregate query, scoped to the selected academic year
         stats = Application.objects.filter(ay_q, payment_status='Success').aggregate(
@@ -520,26 +583,37 @@ class FinanceDashboardView(AcademicYearFilterMixin, FinanceRequiredMixin, Templa
         total_revenue = stats['total_revenue'] or 0
         total_verified = stats['total_verified'] or 0
 
-        # College Breakdown - Optimized with conditional annotation to replace N+1 loop
-        verified_q = Q(applications__payment_status='Success') & self.academic_year_q('applications__')
+        # College Breakdown - one query: what each campus has waiting and what it has cleared this year
+        year = self.academic_year_q('applications__')
+        verified_q = Q(applications__payment_status='Success') & year
+        waiting_q = Q(applications__payment_status='Pending Verification') & year
         colleges_with_stats = College.objects.annotate(
             revenue=Sum('applications__amount_paid', filter=verified_q),
-            app_count=Count('applications', filter=verified_q)
+            app_count=Count('applications', filter=verified_q),
+            waiting_count=Count('applications', filter=waiting_q),
         ).order_by('name')
-        
+
         colleges_data = [
             {
-                'college': college,
-                'revenue': college.revenue or 0,
-                'count': college.app_count
+                'college': c,
+                'revenue': c.revenue or 0,
+                'count': c.app_count,
+                'waiting': c.waiting_count,
             }
-            for college in colleges_with_stats
+            for c in colleges_with_stats
         ]
-            
+        # Every campus's waiting payments, whichever campus is open.
+        year_waiting = sum(row['waiting'] for row in colleges_data)
+
+        page = _page_of(self.request, pending_apps)
         context.update({
-            'pending_apps': pending_apps,
+            'pending_page': page,
+            'base_qs': _query_without(self.request, 'page'),
+            'pending_apps': page.object_list,
             'history_apps': history_apps[:50],
-            'pending_count': pending_apps.count(),
+            'pending_count': pending_total,
+            'year_waiting_count': year_waiting,
+            'search': search,
             'is_dashboard': True,
             'total_verified': total_verified,
             'total_revenue': total_revenue,
@@ -602,11 +676,16 @@ class FinanceIncentiveDashboardView(AcademicYearFilterMixin, FinanceRequiredMixi
             rejected=Count('id', filter=Q(incentive_status='Rejected')),
         )
 
+        # A dashboard section shows only the first few rows, oldest claim first, and
+        # points to the full (paged, searchable, actionable) list for the rest.
+        preview = FINANCE_PREVIEW_ROWS
         context.update({
-            'pending_incentive_apps': pending_apps,
-            'awaiting_executive_apps': awaiting_executive_apps,
-            'ready_to_settle_apps': ready_to_settle_apps,
-            'reviewed_incentive_apps': reviewed_apps[:50],
+            'pending_incentive_apps': pending_apps[:preview],
+            'awaiting_executive_apps': awaiting_executive_apps[:preview],
+            'ready_to_settle_apps': ready_to_settle_apps[:preview],
+            'reviewed_incentive_apps': reviewed_apps[:preview],
+            'preview_rows': preview,
+            'closed_incentive_count': counts['settled'] + counts['rejected'],
             'pending_incentive_count': counts['pending'],
             'awaiting_executive_count': counts['awaiting'],
             'approved_incentive_count': counts['approved'],
@@ -622,38 +701,44 @@ class FinanceIncentiveDashboardView(AcademicYearFilterMixin, FinanceRequiredMixi
 class FinanceIncentiveActionView(FinanceRequiredMixin, View):
     """
     Handles the Approve/Reject buttons on the Incentive Applications
-    dashboard. Delegates to Application.finance_approve_incentive() /
-    reject_incentive() (models.py) so a Pending-only guard can't drift
-    between call sites. Approving requires an "amount" field in the POST
-    body - the payout entered by the Finance Manager in the "Approve
-    Incentive" pop-up (see finance_incentive_dashboard.html) - which is
-    recorded as Application.incentive_amount. Approving here does not
-    finalise the payout: it moves the application to 'Finance Approved'
-    and onto the Executive's own Incentive Desk for the last sign-off.
+    dashboard and on the "New claims" list. Delegates to
+    Application.finance_approve_incentive() / reject_incentive() (models.py)
+    so a Pending-only guard can't drift between call sites. Approving requires
+    an "amount" field in the POST body - the payout entered by the Finance
+    Manager in the "Approve Incentive" pop-up - which is recorded as
+    Application.incentive_amount. Approving here does not finalise the payout:
+    it moves the application to 'Finance Approved' and onto the Executive's
+    own Incentive Desk for the last sign-off. Finance is returned to the page
+    the decision was made on.
     """
     def post(self, request, *args, **kwargs):
+        def back():
+            return _back_to(request, 'finance_incentive_dashboard')
+
         application = get_object_or_404(Application.objects.select_related('student'), id=kwargs.get('app_id'))
         action = request.POST.get('action')
+        if action not in ('approve', 'reject'):
+            return back()
 
-        if application.incentive_status != 'Pending':
-            messages.info(request, f"The incentive application for {application.student.name} has already been reviewed.")
-        elif action == 'approve':
-            raw_amount = (request.POST.get('amount') or '').strip()
-            try:
-                amount = Decimal(raw_amount)
-                if amount <= 0:
-                    raise InvalidOperation
-            except InvalidOperation:
-                messages.error(request, "Enter a valid incentive amount (greater than 0) before approving.")
-                return redirect('finance_incentive_dashboard')
+        amount = None
+        if action == 'approve':
+            amount = _money(request.POST.get('amount'))
+            if amount is None or amount <= 0:
+                messages.error(request, "Enter a valid incentive amount (greater than 0, under ₹10 crore) before approving.")
+                return back()
 
-            application.finance_approve_incentive(user=request.user, amount=amount)
-            messages.success(request, f"₹{amount} incentive for {application.student.name} sent to the Executive for final approval.")
-        elif action == 'reject':
-            application.reject_incentive(user=request.user)
-            messages.warning(request, f"Incentive rejected for {application.student.name}.")
+        with transaction.atomic():
+            application._lock_and_reload()
+            if application.incentive_status != 'Pending':
+                messages.info(request, f"The incentive application for {application.student.name} has already been reviewed.")
+            elif action == 'approve':
+                application.finance_approve_incentive(user=request.user, amount=amount)
+                messages.success(request, f"₹{amount:,.2f} incentive for {application.student.name} sent to the Executive for final approval.")
+            else:
+                application.reject_incentive(user=request.user)
+                messages.warning(request, f"Incentive rejected for {application.student.name}.")
 
-        return redirect('finance_incentive_dashboard')
+        return back()
 
 
 class FinanceIncentiveSettleView(FinanceRequiredMixin, View):
@@ -664,25 +749,38 @@ class FinanceIncentiveSettleView(FinanceRequiredMixin, View):
     the Executive has already given final sign-off to
     (incentive_status == 'Approved'; see
     Application.executive_approve_incentive in models.py), and
-    requires a receipt/bill file in the request, which is what proves
-    the CRE has actually been paid. Delegates the state change to
-    Application.settle_incentive() (models.py), which moves it to the
-    truly terminal 'Settled' state - shown consistently from here on
-    to the CRE, the Executive and the Finance Manager alike.
+    requires a receipt/bill file in the request (an image or a PDF, up to
+    10 MB), which is what proves the CRE has actually been paid. Delegates
+    the state change to Application.settle_incentive() (models.py), which
+    moves it to the truly terminal 'Settled' state - shown consistently from
+    here on to the CRE, the Executive and the Finance Manager alike.
     """
     def post(self, request, *args, **kwargs):
+        def back():
+            return _back_to(request, 'finance_incentive_dashboard')
+
         application = get_object_or_404(Application.objects.select_related('student'), id=kwargs.get('app_id'))
         receipt = request.FILES.get('receipt')
 
-        if application.incentive_status != 'Approved':
-            messages.info(request, f"The incentive application for {application.student.name} has already moved on.")
-        elif not receipt:
-            messages.error(request, "Attach the payment receipt or bill before settling this incentive.")
+        if not receipt:
+            if application.incentive_status == 'Approved':
+                messages.error(request, "Attach the payment receipt or bill before settling this incentive.")
+            else:
+                messages.info(request, f"The incentive application for {application.student.name} has already moved on.")
+        elif not receipt.name.lower().endswith(RECEIPT_EXTENSIONS):
+            messages.error(request, "The receipt must be an image (PNG, JPG, WEBP) or a PDF.")
+        elif receipt.size > MAX_RECEIPT_BYTES:
+            messages.error(request, "That receipt is larger than 10 MB. Please upload a smaller file.")
         else:
-            application.settle_incentive(user=request.user, receipt=receipt)
-            messages.success(request, f"Incentive for {application.student.name} marked as settled. The transaction is now complete.")
+            with transaction.atomic():
+                application._lock_and_reload()
+                if application.incentive_status != 'Approved':
+                    messages.info(request, f"The incentive application for {application.student.name} has already moved on.")
+                else:
+                    application.settle_incentive(user=request.user, receipt=receipt)
+                    messages.success(request, f"Incentive for {application.student.name} marked as settled. The transaction is now complete.")
 
-        return redirect('finance_incentive_dashboard')
+        return back()
 
 
 # The four tiles on the Finance incentives dashboard (plus declined claims) each
@@ -723,10 +821,11 @@ INCENTIVE_STAGES = {
 
 class FinanceIncentiveStageView(AcademicYearFilterMixin, FinanceRequiredMixin, TemplateView):
     """
-    Drill-down from a tile on FinanceIncentiveDashboardView: every claim at one
-    stage (no 50-row cap), for the selected Academic Year, filterable by campus
-    and searchable by student, partner, campus or programme. Each row opens the
-    claim's own page (FinanceIncentiveDetailView).
+    The full list behind a tile on FinanceIncentiveDashboardView: every claim at
+    one stage for the selected Academic Year, paged, filterable by campus and
+    searchable by student, partner, campus or programme. "New claims" and
+    "Ready to pay" are worked from here (approve / decline / upload the receipt);
+    each row's name opens the claim's own page (FinanceIncentiveDetailView).
     """
     template_name = 'admission_system/finance_incentive_stage.html'
 
@@ -751,17 +850,25 @@ class FinanceIncentiveStageView(AcademicYearFilterMixin, FinanceRequiredMixin, T
                 | Q(referred_by__user__username__icontains=search)
                 | Q(college__name__icontains=search) | Q(course__name__icontains=search)
             )
+        # Work queues go oldest first, so the longest wait is looked at first; closed lists, newest first.
+        when = F(stage['when_field'])
+        ordering = [when.asc(nulls_last=True), 'id'] if stage['actionable'] else [when.desc(nulls_last=True), '-id']
         apps = apps.select_related(
             'student', 'college', 'course', 'referred_by__user', 'admission_year',
             'incentive_reviewed_by', 'incentive_executive_reviewed_by', 'incentive_settled_by',
-        ).order_by(F(stage['when_field']).desc(nulls_last=True), '-id')
+        ).order_by(*ordering)
 
+        totals = apps.aggregate(total=Sum('incentive_amount'), oldest=Min(stage['when_field']))
+        page = _page_of(self.request, apps)
         context.update({
             'stage': stage,
             'stage_slug': slug,
             'stages': INCENTIVE_STAGES,
-            'apps': apps,
-            'total_amount': apps.aggregate(total=Sum('incentive_amount'))['total'] or 0,
+            'page': page,
+            'base_qs': _query_without(self.request, 'page'),
+            'apps': page.object_list,
+            'total_amount': totals['total'] or 0,
+            'oldest': totals['oldest'],
             'search': search,
             'all_colleges': College.objects.all().order_by('name'),
             'other_year_waiting': self.waiting_in_other_years(in_stage) if stage['actionable'] else [],
@@ -1243,32 +1350,57 @@ class CampusManagerMarkIncentiveEligibleView(CampusManagerRequiredMixin, View):
 
 
 class VerifyPaymentActionView(FinanceRequiredMixin, View):
+    """
+    Approve/Reject on the Finance dashboard. Only a payment that is still
+    'Pending Verification' can be decided, so a double click or a stale page
+    can't overturn an earlier decision or send a second receipt. Afterwards
+    Finance lands back on the same filtered, paged queue they came from.
+    """
     def post(self, request, *args, **kwargs):
         from .utils import send_payment_slip_email
-        
-        app_id = request.POST.get('app_id')
-        action = request.POST.get('action') # 'approve' or 'reject'
-        
-        app = get_object_or_404(Application, id=app_id)
-        
+
+        def back():
+            return _back_to(request, 'finance_dashboard')
+
+        app_id = request.POST.get('app_id', '')
+        if not (app_id.isascii() and app_id.isdigit()) or len(app_id) > 18:
+            raise Http404("Unknown application.")
+        app = get_object_or_404(Application.objects.select_related('student', 'college', 'course'), id=int(app_id))
+
+        action = request.POST.get('action')
+        if action not in ('approve', 'reject'):
+            return back()
+
+        amount = None
         if action == 'approve':
-            app.payment_status = 'Success'
-            app.amount_paid = request.POST.get('amount_paid', 1500.00)
-            app.save()
-            
-            # Send payment slip email to the student
-            email_sent = send_payment_slip_email(app)
-            if email_sent:
-                messages.success(request, f"Payment verified for {app.student.name}. Receipt email sent to {app.student.email}.")
+            amount = _money(request.POST.get('amount_paid', '1500'))
+            if amount is None:
+                messages.error(request, f"Enter a valid amount before approving {app.student.name}'s payment.")
+                return back()
+
+        with transaction.atomic():
+            app._lock_and_reload()
+            if app.payment_status != 'Pending Verification':
+                messages.info(request, f"The payment for {app.student.name} has already been reviewed.")
+                return back()
+            if action == 'approve':
+                app.payment_status = 'Success'
+                app.amount_paid = amount
+                app.save(update_fields=['payment_status', 'amount_paid'])
             else:
-                messages.success(request, f"Payment verified for {app.student.name}.")
-                messages.warning(request, f"Could not send receipt email to {app.student.email}. Please check email settings.")
-        elif action == 'reject':
-            app.payment_status = 'Rejected'
-            app.save()
+                app.payment_status = 'Rejected'
+                app.save(update_fields=['payment_status'])
+
+        if action == 'reject':
             messages.warning(request, f"Payment rejected for {app.student.name}")
-            
-        return redirect('finance_dashboard')
+        # The receipt goes out only after the approval is committed.
+        elif send_payment_slip_email(app):
+            messages.success(request, f"Payment verified for {app.student.name}. Receipt email sent to {app.student.email}.")
+        else:
+            messages.success(request, f"Payment verified for {app.student.name}.")
+            messages.warning(request, f"Could not send receipt email to {app.student.email}. Please check email settings.")
+
+        return back()
 
 class AdminExportCSVView(AcademicYearFilterMixin, SuperuserRequiredMixin, View):
     def get(self, request, *args, **kwargs):

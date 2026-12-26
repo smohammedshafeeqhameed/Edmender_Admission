@@ -37,25 +37,39 @@
     {% include 'admission_system/_other_years_waiting.html' with label=stage.label %}
 
     <!-- ===== Summary ===== -->
-    <section class="grid grid-cols-2 gap-4">
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="ed-card ed-stat tone-{{ stage.tone }} reveal">
             <span class="ed-icon-tile"><i data-lucide="{{ stage.icon }}" class="w-5 h-5"></i></span>
-            <div class="ed-stat-value mt-5">{{ apps|length }}</div>
-            <p class="ed-stat-label mt-2">Claims{% if search or active_college %} matching{% endif %}</p>
+            <div class="ed-stat-value mt-5">{{ page.paginator.count }}</div>
+            <p class="ed-stat-label mt-2">Claim{{ page.paginator.count|pluralize }}{% if search or active_college %} matching{% endif %}</p>
         </div>
+        {% if stage_slug == 'new' %}
+        <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s">
+            <span class="ed-icon-tile"><i data-lucide="hourglass" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" style="font-size:1.6rem;line-height:2.35rem">{% if oldest %}{{ oldest|date:"j M Y" }}{% else %}—{% endif %}</div>
+            <p class="ed-stat-label mt-2">Oldest claim waiting &middot; payout is set when you approve</p>
+        </div>
+        {% elif stage_slug == 'declined' %}
+        <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s">
+            <span class="ed-icon-tile"><i data-lucide="calendar-clock" class="w-5 h-5"></i></span>
+            <div class="ed-stat-value mt-5" style="font-size:1.6rem;line-height:2.35rem">{% if oldest %}{{ oldest|date:"j M Y" }}{% else %}—{% endif %}</div>
+            <p class="ed-stat-label mt-2">First decision in this list</p>
+        </div>
+        {% else %}
         <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s">
             <span class="ed-icon-tile"><i data-lucide="indian-rupee" class="w-5 h-5"></i></span>
             <div class="ed-stat-value mt-5">₹{{ total_amount|floatformat:"0" }}</div>
             <p class="ed-stat-label mt-2">{{ stage.amount_label }} in total</p>
         </div>
+        {% endif %}
     </section>
 
     <!-- ===== List ===== -->
-    <section class="ed-card overflow-hidden reveal">
+    <section class="ed-card overflow-hidden reveal" id="list">
         <div class="ed-card-head">
             <div>
                 <h2 class="ed-section-title">{{ stage.label }}</h2>
-                <p class="ed-section-sub">Open a claim to see the student, the partner and its full history.</p>
+                <p class="ed-section-sub">{% if stage_slug == 'new' %}Oldest first. Approve with a payout, decline, or open a claim for its full record.{% elif stage_slug == 'ready-to-pay' %}Oldest first. Pay the partner, then upload the receipt to close each claim.{% else %}Open a claim to see the student, the partner and its full history.{% endif %}</p>
             </div>
             <form method="get" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                 <label for="stage-q" class="sr-only">Search claims</label>
@@ -74,14 +88,15 @@
             </form>
         </div>
         <div class="ed-table-wrap">
-            <table class="ed-table min-w-[960px]">
+            <table class="ed-table min-w-[1100px]">
                 <thead>
                     <tr>
                         <th>Student</th>
                         <th>Partner</th>
                         <th>Campus &amp; programme</th>
                         <th>{{ stage.when_label }}</th>
-                        <th class="text-right">{{ stage.amount_label }}</th>
+                        {% if stage_slug != 'new' and stage_slug != 'declined' %}<th class="text-right">{{ stage.amount_label }}</th>{% endif %}
+                        {% if stage_slug == 'new' %}<th class="text-right">Decision</th>{% elif stage_slug == 'ready-to-pay' %}<th class="text-right">Settle</th>{% endif %}
                         <th class="text-right"><span class="sr-only">Open</span></th>
                     </tr>
                 </thead>
@@ -107,10 +122,12 @@
                             {% elif stage_slug == 'settled' %}{% with when=app.incentive_settled_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}
                             {% else %}{% with when=app.incentive_reviewed_at %}{% include 'admission_system/_incentive_when.html' %}{% endwith %}{% endif %}
                         </td>
-                        <td class="text-right">
+                        {% if stage_slug != 'new' and stage_slug != 'declined' %}<td class="text-right">
                             {% if app.incentive_amount %}<span class="ed-pill tone-{{ stage.tone }} no-dot font-display" style="font-size:14px">₹{{ app.incentive_amount|floatformat:"0" }}</span>
                             {% else %}<span class="ed-muted">Not set</span>{% endif %}
-                        </td>
+                        </td>{% endif %}
+                        {% if stage_slug == 'new' %}<td>{% include 'admission_system/_incentive_decision.html' %}</td>
+                        {% elif stage_slug == 'ready-to-pay' %}<td class="text-right">{% include 'admission_system/_incentive_settle.html' %}</td>{% endif %}
                         <td class="text-right">
                             <a href="{% url 'finance_incentive_detail' app.id %}" class="ed-btn ed-btn-ghost ed-btn-sm" aria-label="Open the claim for {{ app.student.name }}">
                                 View <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -119,7 +136,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="6">
+                        <td colspan="7">
                             <div class="ed-empty tone-{{ stage.tone }}">
                                 <div class="ed-empty-art"><i data-lucide="{{ stage.icon }}" class="w-8 h-8"></i></div>
                                 <p class="font-display font-bold text-lg" style="color:var(--ink)">Nothing here{% if search or active_college %} for this search{% endif %}</p>
@@ -131,14 +148,8 @@
                 </tbody>
             </table>
         </div>
+        {% include 'admission_system/_pager.html' with page=page noun='claims' anchor='list' %}
     </section>
-
-    {% if stage.actionable %}
-    <p class="text-sm ed-muted reveal">
-        {% if stage_slug == 'new' %}To approve or decline a claim, use the buttons on the
-        {% else %}To upload a receipt and settle, use the{% endif %}
-        <a href="{% url 'finance_incentive_dashboard' %}{% if active_college %}?college={{ active_college.pk }}{% endif %}" class="font-semibold text-primary hover:underline underline-offset-4">incentive claims dashboard</a>.
-    </p>
-    {% endif %}
 </div>
+{% if stage_slug == 'new' or stage_slug == 'ready-to-pay' %}{% include 'admission_system/_incentive_modals.html' %}{% endif %}
 {% endblock %}

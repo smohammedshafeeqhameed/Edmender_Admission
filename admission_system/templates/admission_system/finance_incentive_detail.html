@@ -73,8 +73,8 @@
                 </dl>
                 {% if app.incentive_status == 'Pending' or app.incentive_status == 'Approved' %}
                 <p class="mt-6 text-sm ed-muted">
-                    {% if app.incentive_status == 'Pending' %}To approve this claim or decline it, use the buttons on the{% else %}To upload the receipt and settle it, use the{% endif %}
-                    <a href="{% url 'finance_incentive_dashboard' %}{% if app.college_id %}?college={{ app.college_id }}{% endif %}" class="font-semibold text-primary hover:underline underline-offset-4">incentive claims dashboard</a>.
+                    {% if app.incentive_status == 'Pending' %}To approve this claim or decline it, find it in{% else %}To upload the receipt and settle it, find it in{% endif %}
+                    <a href="{% url 'finance_incentive_stage' stage_slug %}?q={{ student.name|urlencode }}" class="font-semibold text-primary hover:underline underline-offset-4">{{ stage.label }}</a>.
                 </p>
                 {% endif %}
             </section>

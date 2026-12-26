@@ -1,0 +1,10 @@
+<form method="post" action="{% url 'finance_incentive_settle' app.id %}" enctype="multipart/form-data" class="js-incentive-settle-form inline">
+    {% csrf_token %}
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="file" name="receipt" class="js-incentive-receipt-field hidden" tabindex="-1" aria-hidden="true">
+    <button type="button" class="ed-btn ed-btn-primary ed-btn-sm"
+        data-student="{{ app.student.name }}" data-cre="{{ app.referred_by.user.username|default:'Direct' }}" data-amount="{{ app.incentive_amount|floatformat:'0' }}"
+        onclick="openIncentiveSettleModal(this, this.dataset.student, this.dataset.cre, this.dataset.amount)">
+        <i data-lucide="upload" class="w-4 h-4"></i> Upload receipt
+    </button>
+</form>

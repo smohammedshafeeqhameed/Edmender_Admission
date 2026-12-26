@@ -754,14 +754,24 @@
             });
         })();
 
-        /* ---- scroll reveal ---- */
+        /* ---- scroll reveal ----
+           An element is revealed as soon as ANY part of it is on screen. It must not wait for
+           a share of its own height (it used to need 12% of itself visible): a long table (100+ rows) is
+           taller than eight screens, so 12% of it can never be visible at once and the whole
+           list stayed invisible - the Verification queue and the incentive claim lists. */
         (function () {
             var els = document.querySelectorAll('.reveal');
-            if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
+            function show(e) { e.classList.add('is-in'); }
+            if (!('IntersectionObserver' in window)) { els.forEach(show); return; }
             var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
-            }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-            els.forEach(function (e) { io.observe(e); });
+                entries.forEach(function (en) { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } });
+            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
+            els.forEach(function (e) {
+                // Blocks taller than the screen are never animated in: they appear at once.
+                if (e.getBoundingClientRect().height > window.innerHeight * 1.5) show(e); else io.observe(e);
+            });
+            // Safety net: whatever the observer missed (hidden tab, odd embeds) is shown.
+            setTimeout(function () { els.forEach(show); }, 4000);
         })();
 
         /* ---- count-up numbers: <span data-count="1200" data-suffix="+"> ---- */

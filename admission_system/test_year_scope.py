@@ -6,8 +6,10 @@ selected year.
 """
 import datetime
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver, reverse
 from django.utils import timezone
 
@@ -298,11 +300,18 @@ class FinanceIncentiveDrillDownTests(YearScopeTestCase):
                 self.assert_only(response, [self.claims[status]],
                                  [a for s, a in self.claims.items() if s != status] + [self.old], slug)
 
-    def test_stage_list_is_not_capped_and_can_be_searched(self):
+    def test_stage_list_is_paged_so_nothing_is_lost_and_can_be_searched(self):
         for i in range(55):
             self.referred(self.this_year, f'Bulk{i:02d}', incentive='Settled')
-        response = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled')
-        self.assertEqual(len(response.context['apps']), 56)
+        first = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled')
+        self.assertEqual((first.context['page'].paginator.count, len(first.context['apps'])), (56, 25))
+        last = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', page=3)
+        self.assertEqual(len(last.context['apps']), 6)
+        # a bad or out-of-range page number gives a real page instead of an error
+        for bad in ('0', '-4', 'abc', '999', '9' * 40):
+            self.assertEqual(self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', page=bad).status_code, 200)
+        seen = {a.pk for n in (1, 2, 3) for a in self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', page=n).context['apps']}
+        self.assertEqual(len(seen), 56)
         response = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', q='Bulk07')
         self.assertEqual([a.student.name for a in response.context['apps']], ['Bulk07 Student'])
         response = self.get(self.finance, 'finance_incentive_stage', self.this_year, 'settled', college=self.other_college.pk)
@@ -367,3 +376,203 @@ class FinanceIncentiveDrillDownTests(YearScopeTestCase):
         self.client.force_login(self.boss)
         for url in urls:
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+
+class PaymentVerificationTests(YearScopeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.app = self.make_application(payment_status='Pending Verification')
+        self.client.force_login(self.finance)
+
+    def post(self, action='approve', **data):
+        response = self.client.post(reverse('finance_verify_payment'),
+                                    {'app_id': self.app.pk, 'action': action, **data})
+        self.app.refresh_from_db()
+        return response
+
+    def test_approve_records_amount_and_sends_one_receipt(self):
+        with mock.patch('admission_system.utils.send_payment_slip_email', return_value=True) as send:
+            self.assertRedirects(self.post(amount_paid='1250.5'), reverse('finance_dashboard'),
+                                 fetch_redirect_response=False)
+            self.post(amount_paid='9999')  # double click
+        self.assertEqual((self.app.payment_status, self.app.amount_paid), ('Success', Decimal('1250.50')))
+        send.assert_called_once()
+
+    def test_a_stale_reject_cannot_overturn_an_approval(self):
+        with mock.patch('admission_system.utils.send_payment_slip_email', return_value=True):
+            self.post()
+        self.post('reject')
+        self.assertEqual((self.app.payment_status, self.app.amount_paid), ('Success', Decimal('1500')))
+
+    def test_reject(self):
+        self.post('reject')
+        self.assertEqual(self.app.payment_status, 'Rejected')
+
+    def test_bad_amount_changes_nothing(self):
+        for raw in ('', 'abc', '-1', 'NaN', 'Infinity', '1e20', '100000000'):
+            with self.subTest(raw=raw):
+                self.assertEqual(self.post(amount_paid=raw).status_code, 302)
+                self.assertEqual(self.app.payment_status, 'Pending Verification')
+
+    def test_bad_id_or_action(self):
+        url = reverse('finance_verify_payment')
+        for app_id in ('', 'abc', '999999', '1' * 40):
+            with self.subTest(app_id=app_id):
+                self.assertEqual(self.client.post(url, {'app_id': app_id, 'action': 'approve'}).status_code, 404)
+        self.post('delete')
+        self.assertEqual(self.app.payment_status, 'Pending Verification')
+
+    def test_only_finance_may_verify(self):
+        self.client.force_login(self.manager)
+        self.assertEqual(self.post().status_code, 403)
+        self.assertEqual(self.app.payment_status, 'Pending Verification')
+
+    def test_payments_to_verify_in_other_years_are_pointed_out(self):
+        self.applied_on(self.app, self.last_year.start_date)
+        response = self.get(self.finance, 'finance_dashboard', self.this_year)
+        self.assertEqual(response.context['other_year_waiting'], [(self.last_year, 1)])
+
+    def test_finance_is_sent_back_to_where_they_were_but_never_off_site(self):
+        here = reverse('finance_dashboard') + '?college=1&page=2&q=ab#queue'
+        for target, expected in ((here, here), ('https://evil.example/x', reverse('finance_dashboard')),
+                                 ('//evil.example/x', reverse('finance_dashboard')), ('javascript:alert(1)', reverse('finance_dashboard'))):
+            with self.subTest(target=target):
+                response = self.post('reject', next=target)
+                self.assertRedirects(response, expected, fetch_redirect_response=False)
+                Application.objects.filter(pk=self.app.pk).update(payment_status='Pending Verification')
+
+
+class FeeQueueTests(YearScopeTestCase):
+    """The Verification queue must stay usable and visible however many payments are waiting."""
+
+    def setUp(self):
+        super().setUp()
+        for i in range(60):
+            course = self.course if i % 3 else self.other_course
+            app = self.make_application(course, payment_status='Pending Verification')
+            app.student.name = f'Queue {i:02d}'
+            app.student.phone = f'98{i:08d}'
+            app.student.save(update_fields=['name', 'phone'])
+            Application.objects.filter(pk=app.pk).update(
+                applied_at=timezone.now() - datetime.timedelta(minutes=600 - i), transaction_id=f'UTR{i:04d}')
+
+    def test_queue_is_paged_oldest_first_and_totals_cover_the_whole_year(self):
+        response = self.get(self.finance, 'finance_dashboard', self.this_year)
+        self.assertEqual(response.context['pending_count'], 60)
+        self.assertEqual(len(response.context['pending_apps']), 25)
+        self.assertEqual(response.context['pending_apps'][0].student.name, 'Queue 00')
+        page3 = self.get(self.finance, 'finance_dashboard', self.this_year, page=3)
+        self.assertEqual(len(page3.context['pending_apps']), 10)
+        everything = {a.pk for n in (1, 2, 3) for a in self.get(self.finance, 'finance_dashboard', self.this_year, page=n).context['pending_apps']}
+        self.assertEqual(len(everything), 60)
+        for bad in ('0', 'abc', '999', '9' * 40):
+            self.assertEqual(self.get(self.finance, 'finance_dashboard', self.this_year, page=bad).status_code, 200)
+
+    def test_campus_cards_say_how_many_are_waiting_there(self):
+        waiting = {row['college'].pk: row['waiting'] for row in self.get(self.finance, 'finance_dashboard', self.this_year).context['colleges_data']}
+        self.assertEqual((waiting[self.other_college.pk], waiting[self.college.pk]), (20, 40))
+
+    def test_campus_filter_and_search_narrow_the_queue(self):
+        response = self.get(self.finance, 'finance_dashboard', self.this_year, college=self.other_college.pk)
+        self.assertEqual(response.context['pending_count'], 20)
+        self.assertEqual(response.context['year_waiting_count'], 60)
+        response = self.get(self.finance, 'finance_dashboard', self.this_year, q='UTR0007')
+        self.assertEqual([a.student.name for a in response.context['pending_apps']], ['Queue 07'])
+        response = self.get(self.finance, 'finance_dashboard', self.this_year, q='9800000012')
+        self.assertEqual([a.student.name for a in response.context['pending_apps']], ['Queue 12'])
+        self.assertContains(self.get(self.finance, 'finance_dashboard', self.this_year, q='zzzz'), 'No payment matches')
+
+    def test_the_queue_is_never_hidden_by_the_scroll_animation(self):
+        # A 100-row table is taller than eight screens, so the old "show once 12% of it is
+        # visible" rule never fired and the whole queue stayed invisible.
+        body = self.get(self.finance, 'finance_dashboard', self.this_year).content.decode()
+        self.assertNotIn('threshold: 0.12', body)
+        self.assertIn("threshold: 0, rootMargin", body)
+
+
+class IncentiveActionTests(YearScopeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.app = self.referred(self.this_year, 'Claim', incentive='Pending')
+        Application.objects.filter(pk=self.app.pk).update(incentive_amount=None)
+        self.client.force_login(self.finance)
+        self.url = reverse('finance_incentive_action', args=[self.app.pk])
+
+    def post(self, **data):
+        response = self.client.post(self.url, data)
+        self.app.refresh_from_db()
+        return response
+
+    def test_approve_records_the_amount_and_goes_to_the_executive(self):
+        self.assertRedirects(self.post(action='approve', amount='1250.5'), reverse('finance_incentive_dashboard'),
+                             fetch_redirect_response=False)
+        self.assertEqual((self.app.incentive_status, self.app.incentive_amount, self.app.incentive_reviewed_by),
+                         ('Finance Approved', Decimal('1250.50'), self.finance))
+
+    def test_bad_amounts_change_nothing(self):
+        for raw in ('', 'abc', '0', '-5', 'NaN', 'Infinity', '-Infinity', '1e20', '100000000'):
+            with self.subTest(raw=raw):
+                self.assertEqual(self.post(action='approve', amount=raw).status_code, 302)
+                self.assertEqual((self.app.incentive_status, self.app.incentive_amount), ('Pending', None))
+
+    def test_a_second_click_cannot_change_a_decision(self):
+        self.post(action='approve', amount='500')
+        self.post(action='approve', amount='9999')
+        self.post(action='reject')
+        self.assertEqual((self.app.incentive_status, self.app.incentive_amount), ('Finance Approved', Decimal('500.00')))
+
+    def test_decline_and_unknown_action(self):
+        self.post(action='frobnicate')
+        self.assertEqual(self.app.incentive_status, 'Pending')
+        self.post(action='reject')
+        self.assertEqual(self.app.incentive_status, 'Rejected')
+
+    def test_finance_returns_to_the_page_the_decision_was_made_on(self):
+        stage = reverse('finance_incentive_stage', args=['new']) + '?college=1&page=2'
+        self.assertRedirects(self.post(action='reject', next=stage), stage, fetch_redirect_response=False)
+
+    def test_the_dashboard_and_the_new_claims_list_offer_the_buttons(self):
+        for body in (self.get(self.finance, 'finance_incentive_dashboard', self.this_year).content.decode(),
+                     self.get(self.finance, 'finance_incentive_stage', self.this_year, 'new').content.decode()):
+            self.assertIn(self.url, body)
+            self.assertIn('incentive_approve_modal', body)
+
+    def test_dashboard_shows_a_preview_and_points_to_the_full_list(self):
+        for i in range(12):
+            self.referred(self.this_year, f'More{i:02d}', incentive='Pending')
+        response = self.get(self.finance, 'finance_incentive_dashboard', self.this_year)
+        self.assertEqual((len(response.context['pending_incentive_apps']), response.context['pending_incentive_count']), (10, 13))
+        self.assertContains(response, 'Open all 13')
+        self.assertContains(response, reverse('finance_incentive_stage', args=['new']))
+
+
+class IncentiveSettleTests(YearScopeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.app = self.referred(self.this_year, 'Pay', incentive='Approved')
+        self.client.force_login(self.finance)
+        self.url = reverse('finance_incentive_settle', args=[self.app.pk])
+
+    def post(self, upload=None, **data):
+        if upload is not None:
+            data['receipt'] = upload
+        response = self.client.post(self.url, data)
+        self.app.refresh_from_db()
+        return response
+
+    def test_a_pdf_receipt_settles_the_claim(self):
+        with mock.patch('django.core.files.storage.FileSystemStorage.save', return_value='incentive/receipts/r.pdf'):
+            self.post(SimpleUploadedFile('r.pdf', b'%PDF-1.4 x', content_type='application/pdf'))
+        self.assertEqual((self.app.incentive_status, self.app.incentive_settled_by), ('Settled', self.finance))
+
+    def test_wrong_type_missing_or_oversized_receipts_change_nothing(self):
+        for upload in (None, SimpleUploadedFile('r.html', b'<script>1</script>'), SimpleUploadedFile('r.exe', b'MZ'),
+                       SimpleUploadedFile('big.pdf', b'0' * (10 * 1024 * 1024 + 1))):
+            with self.subTest(upload=getattr(upload, 'name', None)):
+                self.assertEqual(self.post(upload).status_code, 302)
+                self.assertEqual(self.app.incentive_status, 'Approved')
+
+    def test_only_an_executive_approved_claim_can_be_settled(self):
+        Application.objects.filter(pk=self.app.pk).update(incentive_status='Finance Approved')
+        self.post(SimpleUploadedFile('r.pdf', b'%PDF-1.4 x'))
+        self.assertEqual(self.app.incentive_status, 'Finance Approved')

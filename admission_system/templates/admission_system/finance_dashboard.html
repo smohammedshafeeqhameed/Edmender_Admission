@@ -36,7 +36,8 @@
                 {% if pending_count > 0 %}<span class="ed-pill tone-sun ed-pill-live">Needs you</span>{% endif %}
             </div>
             <div class="ed-stat-value mt-5" data-count="{{ pending_count }}">{{ pending_count }}</div>
-            <p class="ed-stat-label mt-2">Waiting to be checked</p>
+            <p class="ed-stat-label mt-2">Waiting to be checked{% if active_college %} &middot; {{ active_college.name }}{% endif %}</p>
+            {% if pending_count > 0 %}<a href="#queue" class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline underline-offset-4">Open the queue <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></a>{% endif %}
         </div>
         <div class="ed-card ed-stat tone-mint reveal" style="--d:.05s" data-tilt>
             <span class="ed-icon-tile"><i data-lucide="badge-check" class="w-5 h-5"></i></span>
@@ -54,16 +55,16 @@
     <section>
         <div class="mb-4">
             <h2 class="ed-section-title">By campus</h2>
-            <p class="ed-section-sub">Tap a campus to narrow the queue below.</p>
+            <p class="ed-section-sub">Tap a campus to see only the payments waiting there.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {% for data in colleges_data %}
-            <a href="?college={{ data.college.id }}" class="ed-card ed-card-hover p-6 group reveal {% if request.GET.college == data.college.id|stringformat:'i' %}tone-iris{% endif %}" style="--d:{{ forloop.counter0 }}0ms{% if request.GET.college == data.college.id|stringformat:'i' %};border-color:var(--iris);box-shadow:0 0 0 3px var(--iris-soft){% endif %}">
+            <a href="?college={{ data.college.id }}#queue" class="ed-card ed-card-hover p-6 group reveal {% if request.GET.college == data.college.id|stringformat:'i' %}tone-iris{% endif %}" style="--d:{{ forloop.counter0 }}0ms{% if request.GET.college == data.college.id|stringformat:'i' %};border-color:var(--iris);box-shadow:0 0 0 3px var(--iris-soft){% endif %}">
                 <div class="flex items-start justify-between gap-3">
                     <span class="ed-logo-tile" style="width:52px;height:52px">
                         {% if data.college.logo_url %}<img src="{{ data.college.logo_url }}" alt="">{% else %}<i data-lucide="building-2" class="w-6 h-6 ed-muted"></i>{% endif %}
                     </span>
-                    <span class="ed-pill tone-iris no-dot">{{ data.count }} application{{ data.count|pluralize }}</span>
+                    {% if data.waiting %}<span class="ed-pill tone-sun ed-pill-live">{{ data.waiting }} to check</span>{% else %}<span class="ed-pill tone-mint no-dot">All clear</span>{% endif %}
                 </div>
                 <h3 class="mt-4 font-display font-bold text-lg leading-snug">{{ data.college.name }}</h3>
                 <p class="text-xs ed-muted mt-1 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> {{ data.college.city|default:"Partner campus" }}</p>
@@ -71,8 +72,9 @@
                     <div>
                         <p class="ed-kicker">Fees verified</p>
                         <p class="font-display font-bold text-xl">₹{{ data.revenue|floatformat:"0" }}</p>
+                        <p class="text-xs ed-muted mt-0.5">{{ data.count }} payment{{ data.count|pluralize }} cleared</p>
                     </div>
-                    <span class="text-xs font-bold text-primary inline-flex items-center gap-1 transition-transform group-hover:translate-x-1">Show queue <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+                    <span class="text-xs font-bold text-primary inline-flex items-center gap-1 transition-transform group-hover:translate-x-1">{% if data.waiting %}Open queue{% else %}View{% endif %} <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
                 </div>
             </a>
             {% endfor %}
@@ -87,11 +89,13 @@
             <div class="flex items-center gap-3">
                 <span class="ed-icon-tile tone-sun" style="width:40px;height:40px;border-radius:13px"><i data-lucide="bell-ring" class="w-5 h-5"></i></span>
                 <div>
-                    <h2 class="ed-section-title">Verification queue</h2>
-                    <p class="ed-section-sub">Match each reference with the bank statement, then approve or send it back.</p>
+                    <h2 class="ed-section-title">Verification queue{% if pending_count %} <span class="ed-pill tone-sun no-dot align-middle" style="font-size:12px">{{ pending_count }}</span>{% endif %}</h2>
+                    <p class="ed-section-sub">Match each reference with the bank statement, then approve or send it back. Oldest first.</p>
                 </div>
             </div>
-            <form method="get" class="flex items-center gap-2 w-full sm:w-auto">
+            <form method="get" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <label for="fin-q" class="sr-only">Search the queue</label>
+                <input type="search" id="fin-q" name="q" value="{{ search }}" maxlength="100" placeholder="Name, phone, email or reference" class="ed-input ed-input-sm" style="min-width:270px">
                 <label for="fin-college" class="sr-only">Campus</label>
                 <select id="fin-college" name="college" onchange="this.form.submit()" class="ed-input ed-input-sm" style="min-width:200px">
                     <option value="">All campuses</option>
@@ -99,8 +103,9 @@
                     <option value="{{ college.id }}" {% if request.GET.college == college.id|stringformat:"i" %}selected{% endif %}>{{ college.name }}</option>
                     {% endfor %}
                 </select>
-                {% if request.GET.college %}
-                <a href="?" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Clear filter" aria-label="Clear filter"><i data-lucide="filter-x" class="w-4 h-4"></i></a>
+                <button type="submit" class="ed-btn ed-btn-soft ed-btn-sm"><i data-lucide="search" class="w-4 h-4"></i> Search</button>
+                {% if request.GET.college or search %}
+                <a href="?#queue" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" title="Clear filters" aria-label="Clear filters"><i data-lucide="filter-x" class="w-4 h-4"></i></a>
                 {% endif %}
             </form>
         </div>
@@ -152,6 +157,7 @@
                             <form method="post" action="{% url 'finance_verify_payment' %}" class="flex items-center justify-end gap-2" onsubmit="return confirm('Approve this payment?');">
                                 {% csrf_token %}
                                 <input type="hidden" name="app_id" value="{{ app.id }}">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}#queue">
                                 <label class="relative w-28 shrink-0">
                                     <span class="sr-only">Amount received</span>
                                     <span class="absolute left-3 top-1/2 -translate-y-1/2 font-bold ed-muted text-xs pointer-events-none">₹</span>
@@ -171,8 +177,16 @@
                         <td colspan="5">
                             <div class="ed-empty tone-mint">
                                 <div class="ed-empty-art ed-float"><i data-lucide="coffee" class="w-8 h-8"></i></div>
-                                <p class="font-display font-bold text-lg" style="color:var(--ink)">All clear</p>
+                                {% if search %}
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">No payment matches &ldquo;{{ search }}&rdquo;</p>
+                                <p class="text-sm ed-muted mt-1">Check the spelling, or search by phone number or payment reference.</p>
+                                {% elif active_college and year_waiting_count %}
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">All clear at {{ active_college.name }}</p>
+                                <p class="text-sm ed-muted mt-1">{{ year_waiting_count }} payment{{ year_waiting_count|pluralize }} still waiting at other campuses{% if selected_academic_year %} in {{ selected_academic_year.name }}{% endif %}. <a href="?#queue" class="font-semibold text-primary hover:underline underline-offset-4">Show all campuses</a>.</p>
+                                {% else %}
+                                <p class="font-display font-bold text-lg" style="color:var(--ink)">All clear{% if selected_academic_year %} for {{ selected_academic_year.name }}{% endif %}</p>
                                 <p class="text-sm ed-muted mt-1">Nothing is waiting to be checked. Take a breath.</p>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
@@ -180,6 +194,7 @@
                 </tbody>
             </table>
         </div>
+        {% include 'admission_system/_pager.html' with page=pending_page noun='payments' anchor='queue' %}
     </section>
 
     <!-- ===== History ===== -->

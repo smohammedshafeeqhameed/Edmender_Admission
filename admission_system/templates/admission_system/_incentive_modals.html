@@ -1,0 +1,123 @@
+{% comment %}
+   The Approve and Settle pop-ups and their script. Included by every page that
+   has Approve / Upload receipt buttons (the dashboard and the stage lists).
+{% endcomment %}
+<!-- ===== Approve: Finance sets the partner's payout before submitting ===== -->
+<dialog id="incentive_approve_modal" class="ed-dialog" aria-labelledby="incentive_approve_title" style="max-width:420px">
+    <div id="incentive_approve_modal_content" class="p-6 sm:p-7">
+        <div class="flex items-start justify-between gap-4">
+            <span class="ed-icon-tile tone-mint"><i data-lucide="badge-percent" class="w-5 h-5"></i></span>
+            <button type="button" onclick="closeIncentiveApproveModal()" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <h3 id="incentive_approve_title" class="mt-4 font-display font-bold text-xl">Approve incentive</h3>
+        <p class="mt-2 text-sm ed-sub">For <strong id="incentive_modal_cre" class="text-[color:var(--ink)]"></strong>, who referred <strong id="incentive_modal_student" class="text-[color:var(--ink)]"></strong>.</p>
+        <label for="incentive_amount_input" class="ed-label mt-6">Payout to the partner</label>
+        <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold ed-muted pointer-events-none">₹</span>
+            <input type="number" id="incentive_amount_input" min="0.01" step="0.01" placeholder="0.00" class="ed-input font-display font-bold" style="padding-left:2.2rem;font-size:1.2rem">
+        </div>
+        <p id="incentive_amount_error" class="hidden ed-error mt-2">Enter an amount greater than 0.</p>
+        <div class="mt-7 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeIncentiveApproveModal()" class="ed-btn ed-btn-ghost">Cancel</button>
+            <button type="button" onclick="confirmIncentiveApproval()" class="ed-btn ed-btn-mint"><i data-lucide="check" class="w-4 h-4"></i> Approve &amp; send on</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- ===== Settle: the chosen file is copied into the row's own form, which posts to finance_incentive_settle ===== -->
+<dialog id="incentive_settle_modal" class="ed-dialog" aria-labelledby="incentive_settle_title" style="max-width:440px">
+    <div id="incentive_settle_modal_content" class="p-6 sm:p-7">
+        <div class="flex items-start justify-between gap-4">
+            <span class="ed-icon-tile tone-iris"><i data-lucide="receipt" class="w-5 h-5"></i></span>
+            <button type="button" onclick="closeIncentiveSettleModal()" class="ed-btn ed-btn-ghost ed-btn-icon ed-btn-sm" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <h3 id="incentive_settle_title" class="mt-4 font-display font-bold text-xl">Settle this payout</h3>
+        <p class="mt-2 text-sm ed-sub">
+            <strong id="incentive_settle_modal_cre" class="text-[color:var(--ink)]"></strong>'s
+            ₹<strong id="incentive_settle_modal_amount" class="text-[color:var(--ink)]"></strong> incentive
+            for referring <strong id="incentive_settle_modal_student" class="text-[color:var(--ink)]"></strong>.
+        </p>
+        <label for="incentive_receipt_input" class="ed-label mt-6">Payment receipt or bill</label>
+        <label for="incentive_receipt_input" class="block rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors hover:bg-[#F7F5FF]" style="border-color:var(--line-2)">
+            <i data-lucide="upload-cloud" class="w-7 h-7 mx-auto text-primary"></i>
+            <span id="incentive_receipt_name" class="block mt-2 text-sm font-semibold">Choose an image or PDF</span>
+            <span class="block text-xs ed-muted mt-1">This proves the partner has been paid and closes the claim for everyone.</span>
+        </label>
+        <input type="file" id="incentive_receipt_input" accept="image/*,.pdf" class="sr-only">
+        <p id="incentive_receipt_error" class="hidden ed-error mt-2">Attach the receipt before confirming.</p>
+        <div class="mt-7 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeIncentiveSettleModal()" class="ed-btn ed-btn-ghost">Cancel</button>
+            <button type="button" onclick="confirmIncentiveSettlement()" class="ed-btn ed-btn-primary"><i data-lucide="check-check" class="w-4 h-4"></i> Mark as settled</button>
+        </div>
+    </div>
+</dialog>
+
+<script>
+    (function () {
+        function openDialog(d) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+        function closeDialog(d) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); }
+
+        /* ---- Settle ---- */
+        var settleModal = document.getElementById('incentive_settle_modal');
+        var receiptInput = document.getElementById('incentive_receipt_input');
+        var receiptError = document.getElementById('incentive_receipt_error');
+        var receiptName = document.getElementById('incentive_receipt_name');
+        var activeSettleForm = null;
+
+        receiptInput.addEventListener('change', function () {
+            receiptName.textContent = receiptInput.files && receiptInput.files.length ? receiptInput.files[0].name : 'Choose an image or PDF';
+            if (receiptInput.files && receiptInput.files.length) receiptError.classList.add('hidden');
+        });
+
+        window.openIncentiveSettleModal = function (button, studentName, creName, amount) {
+            activeSettleForm = button.closest('form');
+            document.getElementById('incentive_settle_modal_cre').textContent = creName;
+            document.getElementById('incentive_settle_modal_student').textContent = studentName;
+            document.getElementById('incentive_settle_modal_amount').textContent = amount;
+            receiptInput.value = '';
+            receiptName.textContent = 'Choose an image or PDF';
+            receiptError.classList.add('hidden');
+            openDialog(settleModal);
+        };
+        window.closeIncentiveSettleModal = function () { closeDialog(settleModal); activeSettleForm = null; };
+        window.confirmIncentiveSettlement = function () {
+            if (!receiptInput.files || receiptInput.files.length === 0) { receiptError.classList.remove('hidden'); return; }
+            if (activeSettleForm) {
+                activeSettleForm.querySelector('.js-incentive-receipt-field').files = receiptInput.files;
+                activeSettleForm.submit();
+            }
+        };
+
+        /* ---- Approve ---- */
+        var approveModal = document.getElementById('incentive_approve_modal');
+        var amountInput = document.getElementById('incentive_amount_input');
+        var amountError = document.getElementById('incentive_amount_error');
+        var activeForm = null;
+
+        window.openIncentiveApproveModal = function (button, studentName, creName) {
+            activeForm = button.closest('form');
+            document.getElementById('incentive_modal_cre').textContent = creName;
+            document.getElementById('incentive_modal_student').textContent = studentName;
+            amountInput.value = '';
+            amountError.classList.add('hidden');
+            openDialog(approveModal);
+            setTimeout(function () { amountInput.focus(); }, 30);
+        };
+        window.closeIncentiveApproveModal = function () { closeDialog(approveModal); activeForm = null; };
+        window.confirmIncentiveApproval = function () {
+            var amount = parseFloat(amountInput.value);
+            if (!amountInput.value || isNaN(amount) || amount <= 0) { amountError.classList.remove('hidden'); amountInput.focus(); return; }
+            if (activeForm) {
+                activeForm.querySelector('.js-incentive-amount-field').value = amountInput.value;
+                activeForm.submit();
+            }
+        };
+        amountInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); window.confirmIncentiveApproval(); }
+        });
+
+        [approveModal, settleModal].forEach(function (d) {
+            d.addEventListener('click', function (e) { if (e.target === d) closeDialog(d); });
+        });
+    })();
+</script>

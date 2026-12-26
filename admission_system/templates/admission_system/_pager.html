@@ -1,0 +1,24 @@
+{% comment %}
+   Page controls for a Django Page. Needs `page` (a Page) and `base_qs`
+   (the current query string without `page`, so campus / search / year survive
+   a page change). `noun` names the rows ("payments", "claims").
+{% endcomment %}
+{% if page.paginator.count %}
+<div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 sm:px-7 py-4 border-t border-[color:var(--line)]">
+    <p class="text-sm ed-muted" role="status">
+        Showing <strong style="color:var(--ink)">{{ page.start_index }}&ndash;{{ page.end_index }}</strong>
+        of <strong style="color:var(--ink)">{{ page.paginator.count }}</strong> {{ noun }}
+    </p>
+    {% if page.paginator.num_pages > 1 %}
+    <nav class="flex items-center gap-1.5" aria-label="Pages">
+        {% if page.has_previous %}
+        <a href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page.previous_page_number }}#{{ anchor|default:'list' }}" class="ed-btn ed-btn-ghost ed-btn-sm" rel="prev"><i data-lucide="arrow-left" class="w-4 h-4"></i> Previous</a>
+        {% endif %}
+        <span class="text-sm font-semibold px-3" style="color:var(--ink)">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+        <a href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page.next_page_number }}#{{ anchor|default:'list' }}" class="ed-btn ed-btn-ghost ed-btn-sm" rel="next">Next <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+        {% endif %}
+    </nav>
+    {% endif %}
+</div>
+{% endif %}
